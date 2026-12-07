@@ -1,0 +1,2115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hex Collage Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=Montserrat:wght@700&family=Poppins:wght@700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0e0e11; --surface: #18181d; --surface2: #1f1f26; --border: #2a2a35;
+    --accent: #c8f542; --accent2: #42f5c8; --text: #e8e8f0; --muted: #77778f; --warn: #ffb547; --bad: #ff6b6b;
+  }
+  html, body { background: var(--bg); color: var(--text); font-family: 'DM Mono', monospace; font-size: 13px; }
+  body { min-height: 100vh; display: flex; flex-direction: column; }
+  button, input, select, textarea { font-family: inherit; font-size: 12px; color: var(--text); }
+  input[type=text], input[type=number], select, textarea {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 5px 7px; outline: none; min-width: 0;
+  }
+  input[type=text]:focus, input[type=number]:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  input[type=number] { width: 78px; }
+  input[type=color] { width: 30px; height: 24px; border: none; background: none; padding: 0; cursor: pointer; }
+  input[type=checkbox] { accent-color: var(--accent); cursor: pointer; }
+  input[type=range] { flex: 1; -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; background: var(--border); outline: none; cursor: pointer; min-width: 60px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(200,245,66,0.2); }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); border: none; }
+  textarea { resize: vertical; width: 100%; }
+
+  button { cursor: pointer; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); padding: 7px 11px; transition: transform .08s, border-color .15s, opacity .15s; white-space: nowrap; }
+  button:hover { border-color: var(--muted); }
+  button:active { transform: scale(0.97); }
+  button.primary { background: var(--accent); color: #0e0e11; border-color: var(--accent); font-weight: 500; }
+  button.primary:hover { opacity: .88; }
+  button.ghost { background: transparent; }
+  button.small { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
+  button.on { border-color: var(--accent); color: var(--accent); }
+  button:disabled { opacity: .4; cursor: default; }
+
+  header.top { display: flex; align-items: center; gap: 20px; padding: 14px 22px; border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 20; flex-wrap: wrap; }
+  header.top h1 { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 22px; letter-spacing: -.5px; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+  nav.tabs { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+  nav.tabs button { background: transparent; border-color: transparent; color: var(--muted); }
+  nav.tabs button .n { color: var(--accent2); margin-left: 4px; font-size: 11px; }
+  nav.tabs button.active { color: var(--text); border-color: var(--border); background: var(--bg); }
+  .proj { display: flex; gap: 6px; }
+
+  #banner { display: none; margin: 12px 22px 0; padding: 10px 14px; border: 1px solid var(--accent2); border-radius: 10px; color: var(--accent2); background: rgba(66,245,200,.06); align-items: center; gap: 12px; }
+  #banner.visible { display: flex; }
+  #banner span { flex: 1; }
+
+  main { flex: 1; padding: 18px 22px 70px; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .muted { color: var(--muted); }
+  .hint { color: var(--muted); font-size: 11px; line-height: 1.5; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .panel h3 { font-family: 'Syne', sans-serif; font-size: 14px; margin-bottom: 10px; letter-spacing: .2px; }
+  .row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .row > label.k { width: 92px; flex-shrink: 0; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  .val { color: var(--accent2); font-size: 11px; min-width: 44px; text-align: right; }
+  details { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
+  details summary { cursor: pointer; color: var(--text); font-size: 12px; margin-bottom: 8px; list-style: none; }
+  details summary::before { content: '▸ '; color: var(--accent); }
+  details[open] summary::before { content: '▾ '; }
+
+  /* Photos tab */
+  .photos-grid { display: grid; grid-template-columns: 320px 1fr; gap: 18px; align-items: start; }
+  .drop-zone { border: 2px dashed var(--border); border-radius: 14px; padding: 28px 18px; text-align: center; cursor: pointer; position: relative; transition: border-color .2s, background .2s; }
+  .drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); background: rgba(200,245,66,.04); }
+  .drop-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .drop-zone .icon { font-size: 30px; margin-bottom: 6px; }
+  .drop-zone strong { color: var(--accent); }
+  .group-item { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .group-item input[type=text] { flex: 1; }
+  .group-item .cnt { color: var(--muted); font-size: 11px; width: 26px; text-align: right; }
+  table.people { width: 100%; border-collapse: collapse; }
+  table.people th { text-align: left; font-weight: 400; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; padding: 6px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); }
+  table.people td { padding: 5px 6px; border-bottom: 1px solid #1e1e26; vertical-align: middle; }
+  table.people td.fname { color: var(--muted); font-size: 11px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.people td.lines { color: var(--muted); font-size: 11px; white-space: pre; line-height: 1.25; }
+  table.people input[type=text] { width: 100%; }
+  .tablewrap { max-height: calc(100vh - 230px); overflow: auto; }
+  canvas.th { width: 52px; height: 45px; display: block; }
+  .badge { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 9px; border: 1px solid var(--border); color: var(--muted); margin-right: 3px; }
+  .badge.ok { color: var(--accent); border-color: rgba(200,245,66,.4); }
+  .badge.warn { color: var(--warn); border-color: rgba(255,181,71,.4); }
+  .badge.face { color: var(--accent2); border-color: rgba(66,245,200,.4); }
+
+  /* Crop tab */
+  .crop-grid { display: grid; grid-template-columns: 240px auto 340px; gap: 18px; align-items: start; }
+  .plist { max-height: calc(100vh - 170px); overflow: auto; display: flex; flex-direction: column; gap: 3px; }
+  .pitem { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; cursor: pointer; border: 1px solid transparent; }
+  .pitem:hover { background: var(--surface2); }
+  .pitem.cur { border-color: var(--accent); background: var(--surface2); }
+  .pitem canvas { width: 40px; height: 35px; flex-shrink: 0; }
+  .pitem .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+  .pitem .st { font-size: 11px; }
+  .crop-center { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  #cropCanvas { width: 460px; height: 440px; cursor: grab; touch-action: none; border-radius: 10px; background: #0a0a0d; }
+  #cropCanvas.grabbing { cursor: grabbing; }
+  .filename-bar { display: flex; align-items: center; gap: 10px; width: 460px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 9px 14px; }
+  .filename-bar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .filename-bar .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nav-row { display: flex; gap: 8px; width: 460px; }
+  .nav-row button { flex: 1; padding: 11px; }
+  .nav-row button.primary { flex: 2; }
+
+  /* Layout tab */
+  .layout-grid { display: grid; grid-template-columns: 290px minmax(0,1fr) 270px; gap: 16px; align-items: start; }
+  .side { max-height: calc(100vh - 150px); overflow: auto; }
+  .canvas-wrap { overflow: auto; max-height: calc(100vh - 150px); border-radius: 10px; border: 1px solid var(--border); background: #08080a; }
+  #layoutCanvas { display: block; touch-action: none; }
+  .modes { display: flex; gap: 4px; margin-bottom: 10px; }
+  .modes button { flex: 1; }
+  .stroke-item { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+  .stroke-item .sw { width: 10px; height: 10px; border-radius: 50%; }
+  .stroke-item span.t { flex: 1; font-size: 12px; }
+  .count { font-size: 12px; margin: 8px 0; padding: 7px 10px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); }
+  .count.bad { border-color: rgba(255,181,71,.5); color: var(--warn); }
+  .uitem { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; cursor: grab; border: 1px solid var(--border); margin-bottom: 4px; background: var(--bg); }
+  .uitem canvas { width: 34px; height: 30px; }
+  .uitem span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+
+  /* Export tab */
+  .preview-panel { max-width: 1200px; margin-bottom: 18px; }
+  .preview-box { border-radius: 10px; border: 1px solid var(--border); overflow: hidden; line-height: 0;
+    background: repeating-conic-gradient(#2a2a33 0 25%, #1c1c22 0 50%) 0 0 / 20px 20px; }
+  #previewCanvas { display: block; width: 100%; }
+  #fullView { position: fixed; inset: 0; z-index: 60; background: rgba(6,6,8,.94); display: none; overflow: auto; cursor: zoom-out; }
+  #fullView.visible { display: block; }
+  #fullView img { display: block; margin: 0 auto; max-width: none;
+    background: repeating-conic-gradient(#2a2a33 0 25%, #1c1c22 0 50%) 0 0 / 24px 24px; }
+  #fullView .bar { position: sticky; top: 0; text-align: center; padding: 8px; background: rgba(14,14,17,.9); color: var(--muted); font-size: 12px; line-height: 1.4; }
+  .export-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; max-width: 1200px; }
+  .chk { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 9px; cursor: pointer; }
+  .chk span { line-height: 1.4; }
+  .chk small { display: block; color: var(--muted); font-size: 11px; }
+
+  #toast { white-space: pre-line; line-height: 1.5; cursor: default; }
+  #toast.err { pointer-events: auto; cursor: pointer; }
+  #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px; max-width: 80vw; z-index: 50; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  #toast.visible { opacity: 1; }
+  #toast.err { border-color: var(--bad); color: #ffb3b3; }
+  .kbd { border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; font-size: 10px; }
+  @media (max-width: 1200px) {
+    .crop-grid { grid-template-columns: 200px auto; }
+    .crop-grid > .panel.ctrls { grid-column: 1 / -1; }
+    .layout-grid { grid-template-columns: 260px minmax(0,1fr); }
+    .layout-grid > .right { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>⬡ Hex Collage Builder</h1>
+  <nav class="tabs" id="tabs">
+    <button data-tab="photos" class="active">1 · Photos<span class="n" id="nPhotos"></span></button>
+    <button data-tab="crop">2 · Crop<span class="n" id="nCrop"></span></button>
+    <button data-tab="layout">3 · Layout<span class="n" id="nLayout"></span></button>
+    <button data-tab="export">4 · Export</button>
+  </nav>
+  <div class="proj">
+    <button class="small" id="saveProjBtn" title="Save all crops, names and layout to a .json file">💾 Save project</button>
+    <button class="small" id="loadProjBtn" title="Load a saved .json project, then load the same photos">📂 Load project</button>
+    <input type="file" id="projInput" accept=".json,application/json" hidden>
+  </div>
+</header>
+
+<div id="banner"><span id="bannerText"></span><button class="small" id="bannerFresh">Start fresh</button><button class="small ghost" id="bannerClose">✕</button></div>
+
+<main>
+<!-- ============ 1. PHOTOS ============ -->
+<section class="tab active" id="tab-photos">
+  <div class="photos-grid">
+    <div style="display:flex; flex-direction:column; gap:14px;">
+      <div class="panel">
+        <h3>Load photos</h3>
+        <div class="row"><label class="k">Add to group</label><select id="activeGroup" style="flex:1"></select></div>
+        <div class="drop-zone" id="dropZone">
+          <input type="file" id="fileInput" multiple accept="image/*,.heic,.heif,.HEIC,.HEIF">
+          <div class="icon">📂</div>
+          <p><strong>Click or drag</strong> images here</p>
+          <p class="hint" style="margin-top:6px">Names come from file names:<br>“667 - Jock Brocas.jpg” → <span style="color:var(--accent2)">Jock Brocas</span></p>
+        </div>
+        <p class="hint" style="margin-top:10px">Tip: pick the group first, then drop that group’s photos. Placeholder images (flat grey silhouettes) are detected automatically and swapped for a clean, uniform placeholder.</p>
+      </div>
+      <div class="panel">
+        <h3>Groups</h3>
+        <div id="groupList"></div>
+        <button class="small" id="addGroupBtn">+ Add group</button>
+        <p class="hint" style="margin-top:8px">Each group gets its own hex border colour and its own folder in the PSD.</p>
+      </div>
+      <div class="panel">
+        <h3>Placeholder look</h3>
+        <div class="row"><label class="k">Background</label><input type="color" id="phBg"><label class="k" style="width:auto">Figure</label><input type="color" id="phFg"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between">
+        <h3 style="margin:0">People</h3>
+        <div style="display:flex; gap:6px; flex-wrap:wrap">
+          <span class="muted" style="align-self:center">Sort:</span>
+          <button class="small" data-sort="file">File name</button>
+          <button class="small" data-sort="first">First name</button>
+          <button class="small" data-sort="last">Surname</button>
+          <button class="small" data-sort="group">Group</button>
+          <button class="small" id="clearAllBtn" title="Remove all photos">Clear all</button>
+        </div>
+      </div>
+      <p class="hint" style="margin-bottom:8px">This order is the order photos fill the layout slots. Edit names here; label line breaks are automatic (override them in the Crop or Layout tab).</p>
+      <div class="tablewrap">
+        <table class="people">
+          <thead><tr><th></th><th>Name</th><th>Label</th><th>Group</th><th title="Use the standard placeholder silhouette">Placeholder</th><th>Status</th><th>File</th><th></th></tr></thead>
+          <tbody id="peopleBody"></tbody>
+        </table>
+        <p class="hint" id="emptyHint" style="padding:30px; text-align:center">No photos loaded yet.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. CROP ============ -->
+<section class="tab" id="tab-crop">
+  <div class="crop-grid">
+    <div class="panel" style="padding:8px">
+      <div class="plist" id="cropList"></div>
+    </div>
+    <div class="crop-center">
+      <div class="filename-bar"><div class="dot" id="cropDot"></div><div class="name" id="cropName">—</div><div class="muted" id="cropCounter">0 / 0</div></div>
+      <canvas id="cropCanvas" width="460" height="440"></canvas>
+      <div class="nav-row">
+        <button id="prevBtn">← Prev</button>
+        <button class="primary" id="approveBtn">✓ Approve &amp; next</button>
+        <button id="nextBtn">Next →</button>
+      </div>
+      <p class="hint">Drag to move · scroll / pinch to zoom · <span class="kbd">←↑→↓</span> nudge (<span class="kbd">Shift</span> = more) · <span class="kbd">+</span><span class="kbd">−</span> zoom · <span class="kbd">Enter</span> approve · <span class="kbd">PgUp</span><span class="kbd">PgDn</span> prev/next</p>
+    </div>
+    <div class="panel ctrls">
+      <h3>Auto-frame faces</h3>
+      <div class="row"><label class="k">Face size</label><input type="range" id="faceSize" min="0.25" max="0.9" step="0.01"><span class="val" id="faceSizeVal"></span></div>
+      <div class="row"><label class="k">Face height</label><input type="range" id="faceY" min="-0.25" max="0.25" step="0.005"><span class="val" id="faceYVal"></span></div>
+      <label class="chk"><input type="checkbox" id="lockDefault"><span>Lock to bounds by default<small>Off: faces keep exactly the same size; any gap is filled. On: photos always cover the hex (faces may end up slightly larger or off-centre). Applies to all un-approved photos.</small></span></label>
+      <div class="row"><button class="primary" id="autoAllBtn" style="flex:1">☺ Auto-frame all un-approved</button></div>
+      <p class="hint" id="autoHint">Finds each face and scales it to the same size. When a face is too close to the photo edge, background fill is switched on automatically. Needs an internet connection the first time.</p>
+
+      <details open>
+        <summary>This photo</summary>
+        <div class="row"><label class="k">Zoom</label><input type="range" id="zoomSlider" min="0" max="1000" step="1"><span class="val" id="zoomVal"></span></div>
+        <div class="row"><label class="k">X</label><input type="range" id="xSlider" min="-1" max="1" step="0.001"><span class="val" id="xVal"></span></div>
+        <div class="row"><label class="k">Y</label><input type="range" id="ySlider" min="-1" max="1" step="0.001"><span class="val" id="yVal"></span></div>
+        <div class="row">
+          <button class="small" id="fitBtn">Fit</button>
+          <button class="small" id="faceBtn">☺ Auto-frame</button>
+          <button class="small" id="pngBtn">⬇ This hex PNG</button>
+        </div>
+        <label class="chk"><input type="checkbox" id="lockChk"><span>Lock to bounds<small>Off = the photo can be smaller / off-centre; the gap is filled.</small></span></label>
+        <div id="fillRow">
+          <div class="row"><label class="k">Fill</label>
+            <select id="fillMode"><option value="extend">Extend edges + blur</option><option value="solid">Solid colour</option></select>
+            <input type="color" id="fillColor"><button class="small" id="sampleBtn" title="Average colour of the photo edges">sample</button>
+          </div>
+        </div>
+        <label class="chk"><input type="checkbox" id="phChk"><span>Placeholder (no real photo)<small>Uses the standard silhouette instead of the file.</small></span></label>
+      </details>
+      <details open>
+        <summary>Name &amp; group</summary>
+        <div class="row"><label class="k">Name</label><input type="text" id="nameInput" style="flex:1"></div>
+        <div class="row" style="align-items:flex-start"><label class="k">Label lines</label>
+          <div style="flex:1"><textarea id="linesInput" rows="3" placeholder="(automatic)"></textarea><button class="small ghost" id="linesAutoBtn">↺ automatic</button></div>
+        </div>
+        <div class="row"><label class="k">Group</label><select id="groupSelect" style="flex:1"></select></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. LAYOUT ============ -->
+<section class="tab" id="tab-layout">
+  <div class="layout-grid">
+    <div class="panel side">
+      <div class="modes" id="modes">
+        <button data-mode="arrange" class="on" title="Drag photos to swap, drag names to move them">✥ Arrange</button>
+        <button data-mode="paint" title="Click / drag on cells to add or remove slots">✎ Slots</button>
+        <button data-mode="template" title="Drag the stroke handles to reshape the letter">ℵ Shape</button>
+      </div>
+      <p class="hint" id="modeHint"></p>
+      <div class="count" id="slotCount"></div>
+      <div class="row">
+        <button class="primary" id="applyTplBtn" style="flex:1" title="Rebuild slots from the shape and fill them in list order">ℵ Apply shape &amp; fill</button>
+      </div>
+      <div class="row">
+        <button class="small" id="fillEmptyBtn" style="flex:1">Fill empty slots</button>
+        <button class="small" id="relabelBtn" style="flex:1">Re-place all names</button>
+      </div>
+      <div class="row">
+        <button class="small" id="clearLayoutBtn" style="flex:1">Clear layout</button>
+        <select id="zoomSel" style="flex:1"><option value="1">Zoom: fit</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option></select>
+      </div>
+
+      <details open>
+        <summary>Shape</summary>
+        <div class="modes" id="srcModes">
+          <button data-src="strokes" title="Build the shape from straight strokes">ℵ Strokes</button>
+          <button data-src="image" title="Use your own image (e.g. a logo) as the shape">🖼 Image</button>
+        </div>
+        <div id="imageUI">
+          <div class="row">
+            <button class="small" id="shapeImgBtn" style="flex:1">Upload shape image…</button>
+            <button class="small ghost" id="shapeImgClear" title="Remove the shape image">✕</button>
+            <input type="file" id="shapeImgInput" accept="image/*,.heic,.heif" hidden>
+          </div>
+          <p class="hint" id="shapeImgHint">A PNG with transparency (like a logo) works best. In <b>ℵ Shape</b> mode: drag it to move, drag a corner to resize, scroll to zoom.</p>
+          <div id="shapeImgCtrls">
+            <div class="row"><label class="k">Size</label><input type="range" id="shSize" min="0.05" max="3" step="0.005"><span class="val" id="shSizeVal"></span></div>
+            <div class="row"><label class="k">Rotation</label><input type="range" id="shRot" min="-180" max="180" step="0.5"><span class="val" id="shRotVal"></span></div>
+            <div class="row"><label class="k">Opacity</label><input type="range" id="shOpacity" min="0" max="1" step="0.01"><span class="val" id="shOpacityVal"></span></div>
+            <div class="row"><label class="k">Cell inside</label><input type="range" id="shCover" min="0.1" max="0.95" step="0.01" title="How much of a hex must be inside the shape to become a slot"><span class="val" id="shCoverVal"></span></div>
+            <div class="row"><label class="k">Fill order</label>
+              <select id="shOrder" style="flex:1">
+                <option value="tb">↓ top to bottom</option><option value="bt">↑ bottom to top</option>
+                <option value="lr">→ left to right</option><option value="rl">← right to left</option>
+                <option value="tlbr">↘ top-left first</option><option value="trbl">↙ top-right first</option>
+              </select></div>
+            <label class="chk"><input type="checkbox" id="shAuto"><span>Auto-fit size to the number of people<small>On “Apply”, the image is scaled around its centre until it holds everyone; spare slots are trimmed where the hexes are least inside.</small></span></label>
+            <label class="chk"><input type="checkbox" id="shInvert"><span>Invert (use the empty area as the shape)</span></label>
+            <div class="row"><label class="chk" style="margin:0"><input type="checkbox" id="shTint"><span>Tint</span></label><input type="color" id="shTintColor"></div>
+            <label class="chk"><input type="checkbox" id="shShow"><span>Show behind the photos</span></label>
+            <label class="chk"><input type="checkbox" id="shExport"><span>Include in export<small>A “Shape image” layer in the PSD, with your opacity.</small></span></label>
+          </div>
+        </div>
+        <div id="strokeUI">
+        <div id="strokeList"></div>
+        <div class="row">
+          <button class="small" id="alefBtn">ℵ Alef preset</button>
+          <button class="small" id="addStrokeBtn">+ Stroke</button>
+        </div>
+        <div class="row"><label class="k">Thickness</label><input type="range" id="tplWidth" min="0.5" max="4" step="0.05"><span class="val" id="tplWidthVal"></span></div>
+        <label class="chk"><input type="checkbox" id="tplAuto"><span>Auto-fit thickness to the number of people<small>Spare slots are trimmed from the stroke ends.</small></span></label>
+        <p class="hint">Slots fill stroke 1 first, from its ● start to its ○ end, then stroke 2… Use ↑↓ to reorder and ⇄ to reverse a stroke.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Canvas &amp; grid</summary>
+        <div class="row"><label class="k">Size (px)</label><input type="number" id="docW" min="500" max="20000"> × <input type="number" id="docH" min="500" max="20000"></div>
+        <div class="row"><label class="k">Hex width</label><input type="number" id="hexW" min="20" max="2000"><span class="muted">px</span></div>
+        <div class="row"><label class="k">Gap</label><input type="number" id="gap" min="0" max="200"><span class="muted">px</span></div>
+        <div class="row"><label class="k">Background</label><input type="color" id="bgColor">
+          <button class="small" id="bgImgBtn">Image…</button><button class="small ghost" id="bgImgClear">✕</button>
+          <input type="file" id="bgImgInput" accept="image/*" hidden></div>
+        <label class="chk"><input type="checkbox" id="showGrid"><span>Show hex grid here</span></label>
+        <div class="row"><label class="k">Grid colour</label><input type="color" id="gridColor"></div>
+        <div class="row"><label class="k">Grid opacity</label><input type="range" id="gridOpacity" min="0.02" max="1" step="0.01"><span class="val" id="gridOpacityVal"></span></div>
+        <div class="row"><label class="k">Grid line</label><input type="range" id="gridWidth" min="0.5" max="12" step="0.25"><span class="val" id="gridWidthVal"></span></div>
+        <p class="hint">Whether the grid goes into the PNG / PSD is set in Export → What to include.</p>
+        <p class="hint">Changing size, hex width or gap re-flows the shape and keeps the people order.</p>
+      </details>
+
+      <details>
+        <summary>Names &amp; curves</summary>
+        <div class="row"><label class="k">Font</label>
+          <select id="fontPreset" style="flex:1">
+            <option value="verdana">Verdana Bold</option>
+            <option value="arial">Arial Bold</option>
+            <option value="helvetica">Helvetica Bold</option>
+            <option value="montserrat">Montserrat Bold</option>
+            <option value="poppins">Poppins Bold</option>
+            <option value="custom">Custom…</option>
+          </select></div>
+        <div class="row"><label class="k">CSS family</label><input type="text" id="fontFamily" style="flex:1"></div>
+        <div class="row"><label class="k">PSD font</label><input type="text" id="fontPS" style="flex:1" title="Photoshop PostScript font name, e.g. Verdana-Bold"></div>
+        <div class="row"><label class="k">Size</label><input type="range" id="lblSize" min="0.06" max="0.25" step="0.0025"><span class="val" id="lblSizeVal"></span></div>
+        <div class="row"><label class="k">Line height</label><input type="range" id="lblLead" min="0.85" max="1.6" step="0.01"><span class="val" id="lblLeadVal"></span></div>
+        <div class="row"><label class="k">Text colour</label><input type="color" id="lblColor"><label class="k" style="width:auto; margin-left:8px">Curve</label><input type="color" id="curveColor"></div>
+        <div class="row"><label class="k">Curve width</label><input type="range" id="curveW" min="0.004" max="0.06" step="0.001"><span class="val" id="curveWVal"></span></div>
+        <div class="row"><label class="k">Curve bend</label><input type="range" id="curveBend" min="0" max="1" step="0.01"><span class="val" id="curveBendVal"></span></div>
+        <label class="chk"><input type="checkbox" id="curveTaper"><span>Brush-style taper (hand-drawn look)</span></label>
+      </details>
+
+      <details>
+        <summary>Hex borders</summary>
+        <div class="row"><label class="k">Stroke</label><input type="range" id="bWidth" min="0" max="0.06" step="0.001"><span class="val" id="bWidthVal"></span></div>
+        <div class="row"><label class="k">Glow</label><input type="range" id="bGlow" min="0" max="0.3" step="0.005"><span class="val" id="bGlowVal"></span></div>
+        <div class="row"><label class="k">Glow opacity</label><input type="range" id="bGlowOp" min="0" max="1" step="0.01"><span class="val" id="bGlowOpVal"></span></div>
+        <p class="hint">Colours come from each group (Photos tab).</p>
+      </details>
+    </div>
+
+    <div class="canvas-wrap" id="canvasWrap"><canvas id="layoutCanvas"></canvas></div>
+
+    <div class="right" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="panel" id="selPanel">
+        <h3>Selected</h3>
+        <div id="selEmpty" class="hint">Click a photo on the canvas.</div>
+        <div id="selBody" style="display:none">
+          <div class="row"><canvas id="selThumb" width="128" height="111" style="width:64px;height:55px"></canvas><b id="selName" style="flex:1"></b></div>
+          <div class="row" style="align-items:flex-start"><label class="k">Label lines</label>
+            <div style="flex:1"><textarea id="selLines" rows="3" placeholder="(automatic)"></textarea><button class="small ghost" id="selLinesAuto">↺ automatic</button></div></div>
+          <div class="row"><label class="k">Curve bend</label><input type="range" id="selBend" min="-1" max="1" step="0.02"><span class="val" id="selBendVal"></span></div>
+          <div class="row"><button class="small" id="selBendAuto">Bend: auto</button><button class="small" id="selFlip">⇅ Flip curve</button></div>
+          <div class="row"><button class="small" id="selLblAuto">Name: auto position</button><button class="small" id="selCrop">✂ Edit crop</button></div>
+          <div class="row"><button class="small" id="selRemove">Remove from layout</button></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Not placed <span class="muted" id="unplacedN"></span></h3>
+        <p class="hint" style="margin-bottom:8px">Drag onto any cell. Dropping on a photo swaps them.</p>
+        <div id="unplacedList" style="max-height:46vh; overflow:auto"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. EXPORT ============ -->
+<section class="tab" id="tab-export">
+  <div class="panel preview-panel">
+    <div class="row" style="justify-content:space-between">
+      <h3 style="margin:0">Preview</h3>
+      <div style="display:flex; gap:8px; align-items:center">
+        <span class="muted" id="previewInfo"></span>
+        <button class="small" id="fullViewBtn" title="See the image at its real pixel size">🔍 Full size</button>
+      </div>
+    </div>
+    <div class="preview-box" id="previewBox"><canvas id="previewCanvas"></canvas></div>
+    <p class="hint" style="margin-top:6px">Shows the flattened PNG (and how the PSD looks) with your current choices. The checkerboard means transparent.</p>
+  </div>
+  <div class="export-grid">
+    <div class="panel">
+      <h3>What to include</h3>
+      <p class="hint" style="margin-bottom:10px">Used by both the PSD and the flattened PNG.</p>
+      <label class="chk"><input type="checkbox" id="xBg"><span>Background<small>Off = transparent background (PNG keeps the transparency).</small></span></label>
+      <label class="chk"><input type="checkbox" id="xShape"><span>Shape image<small>Your uploaded shape (e.g. logo), at its opacity.</small></span></label>
+      <label class="chk"><input type="checkbox" id="xBorder"><span>Hex border<small>The thin outline in each group’s colour.</small></span></label>
+      <label class="chk"><input type="checkbox" id="xGlow"><span>Hex glow / shadow<small>The soft coloured halo around each hexagon.</small></span></label>
+      <label class="chk"><input type="checkbox" id="xGridShow"><span>Hex grid<small>The honeycomb behind the photos; colour, opacity and line width in Layout → Canvas &amp; grid.</small></span></label>
+      <label class="chk"><input type="checkbox" id="xLines"><span>Connector lines</span></label>
+      <label class="chk"><input type="checkbox" id="xNames"><span>Names</span></label>
+    </div>
+    <div class="panel">
+      <h3>Layered Photoshop file (.psd)</h3>
+      <div class="row"><label class="k">Made for</label>
+        <select id="xPreset" style="flex:1">
+          <option value="ps">Photoshop — everything editable</option>
+          <option value="light">Photopea, Affinity, GIMP — lighter</option>
+          <option value="flat">Any editor — flat layers, fastest</option>
+          <option value="custom">Custom</option>
+        </select></div>
+      <p class="hint" id="xPresetHint" style="margin-bottom:10px"></p>
+      <label class="chk"><input type="checkbox" id="xGrid" checked><span>Hidden hex-grid guide layer<small>PSD only, used when “Hex grid” above is off. Switch it on in your editor to line new items up with the grid.</small></span></label>
+      <label class="chk"><input type="checkbox" id="xEditable" checked><span>Re-croppable photos<small>Each photo keeps extra picture around the hex and uses a vector hex mask, so you can unlink the mask and nudge it in Photoshop.</small></span></label>
+      <label class="chk"><input type="checkbox" id="xText" checked><span>Names as editable text layers<small>Photoshop asks to “Update” text layers when opening; choose Update. Needs the PSD font installed.</small></span></label>
+      <label class="chk"><input type="checkbox" id="xFx" checked><span>Borders as layer styles<small>Stroke and outer glow stay editable. Off = drawn into pixel layers.</small></span></label>
+      <div class="row" style="margin-top:12px"><button class="primary" id="psdBtn" style="flex:1">⬇ Download PSD</button></div>
+      <p class="hint">Structure: Background · Shape image · Hex grid · Connector lines · one folder per group → one folder per person (Photo, Name).</p>
+    </div>
+    <div class="panel">
+      <h3>Images</h3>
+      <div class="row"><button id="flatBtn" style="flex:1">⬇ Flattened PNG of the collage</button></div>
+      <p class="hint" style="margin-bottom:6px">Follows “What to include”.</p>
+      <details open>
+        <summary>Individual hex PNGs (zip)</summary>
+        <div class="row"><label class="k">Hex width</label>
+          <select id="outSize"><option>200</option><option>300</option><option selected>400</option><option>500</option><option>600</option><option>800</option><option>1000</option><option>1200</option></select><span class="muted">px</span></div>
+        <div class="row"><label class="k">Include</label><select id="outWhich"><option value="all">All people</option><option value="approved">Approved only</option><option value="placed">Placed only</option></select></div>
+        <div class="row"><button id="zipBtn" style="flex:1">⬇ Download hex PNGs (.zip)</button></div>
+        <p class="hint">Transparent corners, named “Firstname Surname_hex.png”.</p>
+      </details>
+    </div>
+    <div class="panel">
+      <h3>Project</h3>
+      <p class="hint" style="margin-bottom:10px">Your crops, names and layout are also auto-saved in this browser. A project file lets you continue on another computer: load the project, then load the same photos (matched by file name).</p>
+      <div class="row"><button id="saveProj2" style="flex:1">💾 Save project (.json)</button></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<div id="toast"></div>
+<div id="fullView"><div class="bar">Full size — scroll to look around · click anywhere or press Esc to close</div><img id="fullImg" alt="Full-size preview"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   Hex Collage Builder
+   - names from file names, placeholder detection
+   - per-photo hex crop with face auto-framing and edge fill
+   - hex-grid layout from letter strokes (Alef preset), labels + curves
+   - export: layered PSD (ag-psd), flattened PNG, hex PNG zip, project JSON
+   ===================================================================== */
+const SQ3 = Math.sqrt(3);
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let uid = 1;
+
+const LIB = {
+  agpsd: 'https://cdn.jsdelivr.net/npm/ag-psd@34.2.4/dist/bundle.js',
+  jszip: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
+  mpBase: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0',
+  heic: 'https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js',
+  mpModel: 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',
+};
+const FONT_PRESETS = {
+  verdana:    { family: 'Verdana, "DejaVu Sans", sans-serif', ps: 'Verdana-Bold' },
+  arial:      { family: 'Arial, "Liberation Sans", Helvetica, sans-serif', ps: 'Arial-BoldMT' },
+  helvetica:  { family: 'Helvetica, Arial, sans-serif', ps: 'Helvetica-Bold' },
+  montserrat: { family: 'Montserrat, sans-serif', ps: 'Montserrat-Bold' },
+  poppins:    { family: 'Poppins, sans-serif', ps: 'Poppins-Bold' },
+};
+const STROKE_COLORS = ['#c8f542', '#42f5c8', '#ff9f43', '#c77dff', '#ff6b9a', '#4dabf7'];
+
+function alefStrokes() {
+  return [
+    { a: [0.370, 0.095], b: [0.640, 0.915] },  // main diagonal
+    { a: [0.375, 0.400], b: [0.190, 0.915] },  // lower-left leg
+    { a: [0.600, 0.625], b: [0.810, 0.115] },  // upper-right arm
+  ];
+}
+
+/* ------------------------------ state ------------------------------ */
+const S = {
+  people: [],
+  groups: [{ id: 'g1', name: 'Group 1', color: '#7bd88f' }],
+  activeGroup: 'g1',
+  doc: { w: 3840, h: 2160, hexW: 156, gap: 6, bg: '#121216', showGrid: true, gridColor: '#ffffff', gridOpacity: 0.1, gridWidth: 1.5 },
+  tpl: { strokes: alefStrokes(), width: 2.0 },
+  slots: [],
+  label: { preset: 'verdana', family: FONT_PRESETS.verdana.family, ps: FONT_PRESETS.verdana.ps, weight: 700,
+           size: 0.125, lineH: 1.1, color: '#ffffff', curveW: 0.018, curveColor: '#ffffff', curveBend: 0.35, taper: true },
+  border: { width: 0.016, glow: 0.10, glowOpacity: 0.7 },
+  frame: { faceSize: 0.5, faceY: -0.02, lockDefault: false },
+  ph: { bg: '#9a9aa3', fg: '#ffffff' },
+  out: { bg: true, grid: false, border: true, glow: true, lines: true, names: true },
+  shape: { source: 'strokes', src: null, cx: 0.5, cy: 0.5, size: 0.9, rot: 0, opacity: 0.25, cover: 0.5, order: 'tb',
+           autoSize: true, invert: false, tint: false, tintColor: '#ffffff', show: true, export: true },
+};
+let shapeEl = null;   // { img, w, h, hasAlpha, mask, display } built from S.shape.src
+let bgImg = null;
+let pending = null;      // saved per-photo settings waiting for their files: fname -> data
+let cur = -1;            // crop editor index
+let sel = null;          // selected person (layout)
+
+/* ------------------------------ utils ------------------------------ */
+function toast(msg, err = false, ms = 3500) {
+  const t = $('toast'); t.textContent = msg; t.className = 'visible' + (err ? ' err' : '');
+  clearTimeout(toast._t); if (ms) toast._t = setTimeout(() => t.className = '', ms);
+}
+function hexToRgb(h) { const n = parseInt(h.slice(1), 16); return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 }; }
+function rgba(h, a) { const c = hexToRgb(h); return `rgba(${c.r},${c.g},${c.b},${a})`; }
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+const scriptCache = {};
+function loadScript(url) {
+  if (!scriptCache[url]) scriptCache[url] = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = url; s.onload = res;
+    s.onerror = () => { delete scriptCache[url]; rej(new Error('Could not load ' + url.split('/').slice(-3).join('/') + ' (are you online?)')); };
+    document.head.appendChild(s);
+  });
+  return scriptCache[url];
+}
+function safeFile(s) { return s.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, ' ').trim() || 'image'; }
+function groupOf(p) { return S.groups.find(g => g.id === p.group) || S.groups[0]; }
+
+/* ------------------------------ names ------------------------------ */
+const PARTICLES = new Set(['de', 'da', 'di', 'du', 'dos', 'das', 'del', 'della', 'van', 'von', 'der', 'den', 'la', 'le', 'ten', 'ter', 'bin', 'al', 'el']);
+function titleCase(s) {
+  return s.toLowerCase().split(' ').map((w, i) => {
+    if (i > 0 && PARTICLES.has(w)) return w;
+    return w.replace(/(^|[-'’])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/^Mc(\p{L})/u, (m, a) => 'Mc' + a.toUpperCase());
+  }).join(' ');
+}
+function parseName(fname) {
+  let s = fname.replace(/\.[a-z0-9]{2,5}$/i, '');
+  s = s.replace(/_+/g, ' ');
+  s = s.replace(/\s*\(\d+\)\s*$/, '');                                  // "Name (2)"
+  s = s.replace(/^\s*[#№]?\d+[a-z]?\s*(?:[-–—.:)\]]+\s*|\s+)/i, '');      // "667 - Name", "12. Name", "003_Name"
+  s = s.replace(/\s*[-–—]\s*(hex|crop(ped)?|final|edit(ed)?|copy|headshot|photo|img|pic|profile)\s*\d*$/i, '');
+  s = s.replace(/\s+/g, ' ').trim();
+  const m = s.match(/^([^,]+),\s*(.+)$/); if (m) s = m[2] + ' ' + m[1];  // "Brocas, Jock"
+  if (s && (s === s.toLowerCase() || s === s.toUpperCase())) s = titleCase(s);
+  return s || fname;
+}
+const mctx = mk(8, 8).getContext('2d');
+function fontCss(px) { return `${S.label.weight} ${px}px ${S.label.family}`; }
+const linesCache = new Map();
+function autoLines(name) {
+  const key = name + '|' + S.label.family + '|' + S.label.size;
+  if (linesCache.has(key)) return linesCache.get(key);
+  const words = name.split(/\s+/).filter(Boolean);
+  let result = name;
+  if (words.length > 1) {
+    mctx.font = fontCss(100);
+    const maxW = 100 * 1.05 / S.label.size;           // a bit wider than the hex
+    const wOf = arr => mctx.measureText(arr.join(' ')).width;
+    const n = words.length; let found = null;
+    for (let k = 2; k <= n && !found; k++) {
+      let best = null;
+      // all ways to cut n words into k lines (n ≤ ~7 in practice)
+      const cuts = (start, left, acc) => {
+        if (left === 1) { const lines = [...acc, words.slice(start)]; const mw = Math.max(...lines.map(wOf)); if (!best || mw < best.mw) best = { mw, lines }; return; }
+        for (let i = start + 1; i <= n - left + 1; i++) cuts(i, left - 1, [...acc, words.slice(start, i)]);
+      };
+      if (n <= 9) cuts(0, k, []);
+      if (best && (best.mw <= maxW || k === n)) found = best;
+    }
+    result = found ? found.lines.map(l => l.join(' ')).join('\n') : words.join('\n');
+  }
+  linesCache.set(key, result);
+  return result;
+}
+function labelText(p) { return (p.lines != null && p.lines.trim()) ? p.lines.trim() : autoLines(p.name); }
+function labelInfo(p) {
+  const W = S.doc.hexW, fs = S.label.size * W, lead = fs * S.label.lineH;
+  const lines = labelText(p).split('\n').map(s => s.trim()).filter(Boolean);
+  mctx.font = fontCss(fs);
+  const w = Math.max(1, ...lines.map(l => mctx.measureText(l).width));
+  const h = 0.72 * fs + (lines.length - 1) * lead + 0.2 * fs;   // cap-height to descender
+  return { lines, fs, lead, w, h };
+}
+
+/* ------------------------------ image analysis ------------------------------ */
+// Work out what a file really is from its first bytes (iPhones often save HEIC with a .jpg name).
+async function sniffFormat(file) {
+  if (!file.size) return 'empty';
+  const b = new Uint8Array(await file.slice(0, 32).arrayBuffer());
+  const asc = (i, n) => String.fromCharCode(...b.slice(i, i + n));
+  if (b[0] === 0xFF && b[1] === 0xD8) return 'jpeg';
+  if (b[0] === 0x89 && asc(1, 3) === 'PNG') return 'png';
+  if (asc(0, 4) === 'RIFF' && asc(8, 4) === 'WEBP') return 'webp';
+  if (asc(0, 3) === 'GIF') return 'gif';
+  if (asc(0, 2) === 'BM') return 'bmp';
+  if (asc(0, 4) === 'II*\0' || asc(0, 4) === 'MM\0*') return 'tiff';
+  if (asc(0, 4) === '8BPS') return 'psd';
+  if (asc(0, 4) === '%PDF') return 'pdf';
+  if (asc(4, 4) === 'ftyp') {
+    const brand = asc(8, 4);
+    if (/^avi[fs]/.test(brand)) return 'avif';
+    if (/^(heic|heix|hevc|hevx|heim|heis|mif1|msf1)/.test(brand)) return 'heic';
+    return 'video';
+  }
+  return 'unknown';
+}
+function decodeNative(blob) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(blob); const img = new Image();
+    img.onload = () => { res({ src: img, w: img.naturalWidth, h: img.naturalHeight, url }); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('decode')); };
+    img.src = url;
+  });
+}
+function capSize(src, iw, ih) {             // keep memory sane with 60 big photos
+  const MAX = 2000;
+  if (Math.max(iw, ih) <= MAX && !(typeof ImageBitmap !== 'undefined' && src instanceof ImageBitmap)) return { src, w: iw, h: ih };
+  const s = Math.min(1, MAX / Math.max(iw, ih)); const c = mk(iw * s, ih * s); const g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, c.width, c.height);
+  if (src.close) src.close();
+  return { src: c, w: c.width, h: c.height };
+}
+const FORMAT_HELP = {
+  empty: 'the file is empty (0 bytes) — re-download or re-export it',
+  tiff: 'it is a TIFF image, which browsers can’t open — export it as JPG or PNG',
+  psd: 'it is a Photoshop file — export it as JPG or PNG',
+  pdf: 'it is a PDF, not an image — export the photo as JPG or PNG',
+  video: 'it looks like a video / Live Photo, not a still image',
+  heic: 'it is an HEIC photo and the converter couldn’t read it — open it and export as JPG',
+  unknown: 'the file is damaged or not an image — try re-exporting it as JPG',
+};
+async function loadImageFile(file) {
+  const fmt = await sniffFormat(file);
+  if (['empty', 'tiff', 'psd', 'pdf', 'video'].includes(fmt)) throw new Error(FORMAT_HELP[fmt]);
+  try {                                                   // 1. the browser itself (Safari also reads HEIC)
+    const im = await decodeNative(file); const r = capSize(im.src, im.w, im.h);
+    if (r.src !== im.src) URL.revokeObjectURL(im.url);
+    return r;
+  } catch (e) { /* fall through */ }
+  if (fmt === 'heic') {                                   // 2. HEIC → converter, loaded on demand
+    try {
+      await loadScript(LIB.heic);
+      const bmp = await HeicTo({ blob: file, type: 'bitmap' });
+      return capSize(bmp, bmp.width, bmp.height);
+    } catch (e) { throw new Error(/load/i.test(e.message) ? 'it is an HEIC photo; the converter needs an internet connection' : FORMAT_HELP.heic); }
+  }
+  try {                                                   // 3. second decoder (copes with some odd JPEGs)
+    const bmp = await createImageBitmap(file);
+    return capSize(bmp, bmp.width, bmp.height);
+  } catch (e) { /* fall through */ }
+  throw new Error(fmt === 'unknown' ? FORMAT_HELP.unknown : `the ${fmt.toUpperCase()} data looks damaged — try re-exporting it`);
+}
+function detectPlaceholder(src, w, h, fname) {
+  if (/placeholder|no[\s_-]*(photo|image|picture)|avatar|default|blank|silhouette|anonymous/i.test(fname)) return true;
+  const n = 24, c = mk(n, n), g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(src, 0, 0, n, n);
+  const d = g.getImageData(0, 0, n, n).data; let sat = 0; const hist = new Map();
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b);
+    sat += mx ? (mx - mn) / mx : 0;
+    const k = (r >> 4) << 8 | (gg >> 4) << 4 | (b >> 4); hist.set(k, (hist.get(k) || 0) + 1);
+  }
+  const v = [...hist.values()].sort((a, b) => b - a), top3 = v.slice(0, 3).reduce((a, b) => a + b, 0) / (n * n);
+  return sat / (n * n) < 0.08 && v[0] / (n * n) > 0.6 && top3 > 0.85;   // flat grey backdrop + one or two tones
+}
+function sampleEdgeColor(p) {
+  const w = 40, h = Math.max(4, Math.round(40 * p.ih / p.iw)); const c = mk(w, h), g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(p.img, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data;
+  let r = 0, gg = 0, b = 0, n = 0;
+  const add = (x, y) => { const i = (y * w + x) * 4; r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; };
+  for (let x = 0; x < w; x++) add(x, 0);                                // top
+  for (let y = 0; y < Math.round(h * 0.7); y++) { add(0, y); add(w - 1, y); }  // upper sides (skip clothing)
+  return '#' + [r, gg, b].map(v => Math.round(v / n).toString(16).padStart(2, '0')).join('');
+}
+
+/* ------------------------------ crop maths (hex width = 1) ------------------------------ */
+const HEX_H = SQ3 / 2;
+function coverZ(p) { return Math.max(1, HEX_H * p.iw / p.ih); }
+function clampCrop(p, force) {
+  if (!p.lock && !force) return;
+  const c = p.crop; c.z = Math.max(c.z, coverZ(p));
+  const mx = (c.z - 1) / 2, my = (c.z * p.ih / p.iw - HEX_H) / 2;
+  c.ox = clamp(c.ox, -mx, mx); c.oy = clamp(c.oy, -my, my);
+}
+function hasGap(p) {                                // does the photo leave part of the hex empty (→ fill shows)?
+  if (p.lock || (p.ph && p.phArt)) return false;
+  const c = p.crop, e = 1e-4;
+  return c.z / 2 - Math.abs(c.ox) < 0.5 - e || (c.z * p.ih / p.iw) / 2 - Math.abs(c.oy) < HEX_H / 2 - e;
+}
+function defaultFrame(p) {
+  const z = coverZ(p), k = z / p.iw;
+  p.crop = { z, ox: 0, oy: p.ph ? 0 : -(0.40 * p.ih - p.ih / 2) * k };   // headshots: faces sit high
+  p.lock = !!S.frame.lockDefault; clampCrop(p, true);    // start without gaps, but stay free to move
+}
+function frameFromFace(p) {
+  const f = p.face; if (!f) return false;
+  let z = S.frame.faceSize * HEX_H * p.iw / f.h;
+  const k0 = z / p.iw;
+  let ox = -(f.x - p.iw / 2) * k0, oy = S.frame.faceY * HEX_H - (f.y - p.ih / 2) * k0;
+  if (!S.frame.lockDefault) {                       // unlocked: exact, consistent face size; gaps get filled
+    p.crop = { z, ox, oy }; p.lock = false;
+    if (!p.fillManual) p.fillColor = sampleEdgeColor(p);
+    return true;
+  }
+  const cz = coverZ(p);
+  let lock = true;
+  if (z < cz) { if (cz / z <= 1.35) { const s = cz / z; z = cz; ox *= s; oy *= s; } else lock = false; }
+  p.crop = { z, ox, oy }; p.lock = lock;
+  if (lock) {
+    const before = { ...p.crop }; clampCrop(p);
+    if (Math.hypot(before.ox - p.crop.ox, before.oy - p.crop.oy) > 0.08) { p.crop = before; p.lock = false; }
+  }
+  if (!p.lock && !p.fillManual) p.fillColor = sampleEdgeColor(p);
+  return true;
+}
+
+/* ------------------------------ hex drawing ------------------------------ */
+function hexPts(cx, cy, R) { const a = []; for (let i = 0; i < 6; i++) { const t = Math.PI / 3 * i; a.push([cx + R * Math.cos(t), cy + R * Math.sin(t)]); } return a; }
+function hexPath(ctx, cx, cy, R) { const pts = hexPts(cx, cy, R); ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); }
+
+function boxBlur(g, w, h, rad, passes) {
+  const id = g.getImageData(0, 0, w, h), d = id.data, t = new Float32Array(d.length);
+  for (let p = 0; p < passes; p++) {
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let ch = 0; ch < 4; ch++) {
+      let s = 0; for (let k = -rad; k <= rad; k++) s += d[(y * w + clamp(x + k, 0, w - 1)) * 4 + ch]; t[(y * w + x) * 4 + ch] = s / (2 * rad + 1);
+    }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let ch = 0; ch < 4; ch++) {
+      let s = 0; for (let k = -rad; k <= rad; k++) s += t[(clamp(y + k, 0, h - 1) * w + x) * 4 + ch]; d[(y * w + x) * 4 + ch] = s / (2 * rad + 1);
+    }
+  }
+  g.putImageData(id, 0, 0);
+}
+// Fill a region by stretching the photo's edge pixels outwards, then blurring – looks like the backdrop continues.
+function drawExtended(ctx, p, x, y, iw, ih, reg) {
+  const sw = 32, k = sw / reg.w, sh = Math.max(4, Math.round(reg.h * k));
+  const c = mk(sw, sh), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
+  const X = (x - reg.x) * k, Y = (y - reg.y) * k, IW = iw * k, IH = ih * k, src = p.img, nw = p.iw, nh = p.ih;
+  const e = Math.min(3, nw - 1), eh = Math.min(3, nh - 1), R = X + IW, B = Y + IH;
+  g.drawImage(src, X, Y, IW, IH);
+  if (X > 0) g.drawImage(src, e, 0, 1, nh, 0, Y, X + 1, IH);
+  if (R < sw) g.drawImage(src, nw - 1 - e, 0, 1, nh, R - 1, Y, sw - R + 1, IH);
+  if (Y > 0) g.drawImage(src, 0, eh, nw, 1, X, 0, IW, Y + 1);
+  if (B < sh) g.drawImage(src, 0, nh - 1 - eh, nw, 1, X, B - 1, IW, sh - B + 1);
+  if (X > 0 && Y > 0) g.drawImage(src, e, eh, 1, 1, 0, 0, X + 1, Y + 1);
+  if (R < sw && Y > 0) g.drawImage(src, nw - 1 - e, eh, 1, 1, R - 1, 0, sw - R + 1, Y + 1);
+  if (X > 0 && B < sh) g.drawImage(src, e, nh - 1 - eh, 1, 1, 0, B - 1, X + 1, sh - B + 1);
+  if (R < sw && B < sh) g.drawImage(src, nw - 1 - e, nh - 1 - eh, 1, 1, R - 1, B - 1, sw - R + 1, sh - B + 1);
+  boxBlur(g, sw, sh, 2, 2);
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(c, reg.x, reg.y, reg.w, reg.h); ctx.restore();
+}
+// Draw the photo with softly faded edges so it blends into the fill.
+function drawFeathered(ctx, p, x, y, iw, ih, reg, W, res) {
+  const tw = Math.ceil(reg.w * res), th = Math.ceil(reg.h * res); const t = mk(tw, th), g = t.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  const X = (x - reg.x) * res, Y = (y - reg.y) * res, IW = iw * res, IH = ih * res;
+  g.drawImage(p.img, X, Y, IW, IH);
+  const f = Math.max(1.5, W * 0.035 * res);
+  g.globalCompositeOperation = 'destination-in';
+  const ramp = (x0, y0, x1, y1) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = gr; g.fillRect(0, 0, tw, th); };
+  if (X > 0) ramp(X, 0, X + f, 0);
+  if (X + IW < tw) ramp(X + IW, 0, X + IW - f, 0);
+  if (Y > 0) ramp(0, Y, 0, Y + f);
+  if (Y + IH < th) ramp(0, Y + IH, 0, Y + IH - f);
+  ctx.drawImage(t, reg.x, reg.y, tw / res, th / res);
+}
+function drawPlaceholderArt(ctx, cx, cy, W, reg) {
+  ctx.fillStyle = S.ph.bg; ctx.fillRect(reg.x, reg.y, reg.w, reg.h);
+  ctx.fillStyle = S.ph.fg;
+  ctx.beginPath(); ctx.arc(cx, cy - 0.085 * W, 0.105 * W, 0, Math.PI * 2); ctx.fill();
+  const sw = 0.40 * W, top = cy + 0.05 * W, bot = cy + 0.225 * W, r = 0.11 * W;
+  ctx.beginPath(); ctx.moveTo(cx - sw / 2, bot); ctx.lineTo(cx - sw / 2, top + r);
+  ctx.quadraticCurveTo(cx - sw / 2, top, cx - sw / 2 + r, top); ctx.lineTo(cx + sw / 2 - r, top);
+  ctx.quadraticCurveTo(cx + sw / 2, top, cx + sw / 2, top + r); ctx.lineTo(cx + sw / 2, bot); ctx.closePath(); ctx.fill();
+}
+/** Draw person p as a hex of width W centred at (cx,cy). opts: clip (default true), region (area to fill), res (pixel density for temp buffers) */
+function drawPersonInto(ctx, p, cx, cy, W, o = {}) {
+  const H = W * HEX_H, clip = o.clip !== false, res = o.res || 1;
+  const reg = o.region || { x: cx - W / 2 - 1, y: cy - H / 2 - 1, w: W + 2, h: H + 2 };
+  ctx.save();
+  if (clip) { hexPath(ctx, cx, cy, W / 2); ctx.clip(); }
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  if (p.ph && p.phArt) { drawPlaceholderArt(ctx, cx, cy, W, reg); ctx.restore(); return; }
+  const iw = p.crop.z * W, ih = iw * p.ih / p.iw, x = cx + p.crop.ox * W - iw / 2, y = cy + p.crop.oy * W - ih / 2;
+  const gap = x > reg.x + 0.5 || y > reg.y + 0.5 || x + iw < reg.x + reg.w - 0.5 || y + ih < reg.y + reg.h - 0.5;
+  if (p.lock || !gap) { ctx.drawImage(p.img, x, y, iw, ih); ctx.restore(); return; }
+  if (p.fillMode === 'solid') { ctx.fillStyle = p.fillColor; ctx.fillRect(reg.x, reg.y, reg.w, reg.h); }
+  else drawExtended(ctx, p, x, y, iw, ih, reg);
+  drawFeathered(ctx, p, x, y, iw, ih, reg, W, res);
+  ctx.restore();
+}
+function renderHex(p, W) {
+  const H = W * HEX_H, c = mk(W, Math.round(H)); drawPersonInto(c.getContext('2d'), p, W / 2, c.height / 2, W); return c;
+}
+function thumb(p) { if (!p._thumb) p._thumb = renderHex(p, 256); return p._thumb; }
+function paintThumb(canvas, p) {
+  const g = canvas.getContext('2d'); g.clearRect(0, 0, canvas.width, canvas.height);
+  const t = thumb(p), s = Math.min(canvas.width / t.width, canvas.height / t.height);
+  g.drawImage(t, (canvas.width - t.width * s) / 2, (canvas.height - t.height * s) / 2, t.width * s, t.height * s);
+}
+
+/* ------------------------------ hex grid (flat-top, axial q,r) ------------------------------ */
+function cellR() { return S.doc.hexW / 2 + S.doc.gap / SQ3; }
+const key = (q, r) => q + ',' + r;
+const parseKey = k => k.split(',').map(Number);
+function cellXY(k) { const [q, r] = parseKey(k), s = cellR(); return [s * 1.5 * q, s * SQ3 * (r + q / 2)]; }
+function pixelToCell(x, y) {
+  const s = cellR(); const qf = (2 / 3 * x) / s, rf = (-1 / 3 * x + SQ3 / 3 * y) / s;
+  let q = Math.round(qf), r = Math.round(rf), sF = -qf - rf, sR = Math.round(sF);
+  const dq = Math.abs(q - qf), dr = Math.abs(r - rf), ds = Math.abs(sR - sF);
+  if (dq > dr && dq > ds) q = -r - sR; else if (dr > ds) r = -q - sR;
+  return key(q, r);
+}
+const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+function ring(k, n) {
+  const [q, r] = parseKey(k), out = [];
+  for (let dq = -n; dq <= n; dq++) for (let dr = -n; dr <= n; dr++) if ((Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2 === n) out.push(key(q + dq, r + dr));
+  return out;
+}
+function allCells(margin) {
+  const { w, h } = S.doc, s = cellR(), out = [], R = S.doc.hexW / 2, H2 = R * HEX_H;
+  const qmax = Math.ceil(w / (1.5 * s)) + 1;
+  for (let q = -1; q <= qmax; q++) {
+    const r0 = Math.floor(-q / 2) - 1, r1 = Math.ceil(h / (s * SQ3) - q / 2) + 1;
+    for (let r = r0; r <= r1; r++) {
+      const x = s * 1.5 * q, y = s * SQ3 * (r + q / 2);
+      if (margin ? (x - R >= 0 && x + R <= w && y - H2 >= 0 && y + H2 <= h) : (x > -R && x < w + R && y > -H2 && y < h + H2)) out.push([key(q, r), x, y]);
+    }
+  }
+  return out;
+}
+function inDoc(k, pad = 0) { const [x, y] = cellXY(k), R = S.doc.hexW / 2; return x - R >= -pad && x + R <= S.doc.w + pad && y - R * HEX_H >= -pad && y + R * HEX_H <= S.doc.h + pad; }
+function cellMap() { const m = new Map(); for (const p of S.people) if (p.cell) m.set(p.cell, p); return m; }
+function placedInOrder() {
+  const idx = new Map(S.slots.map((k, i) => [k, i]));
+  return S.people.filter(p => p.cell).sort((a, b) => (idx.get(a.cell) ?? 1e9) - (idx.get(b.cell) ?? 1e9));
+}
+
+/* ------------------------------ template → slots ------------------------------ */
+function segInfo(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
+  const t = clamp(((px - ax) * dx + (py - ay) * dy) / L2, 0, 1);
+  return { t, d: Math.hypot(px - (ax + t * dx), py - (ay + t * dy)) };
+}
+function templateSlots(width = S.tpl.width, perStroke = false) {
+  const { w, h } = S.doc, s = cellR(), thr = width * 0.75 * s;
+  const cells = allCells(true), seen = new Set(), per = [];
+  S.tpl.strokes.forEach(st => {
+    const ax = st.a[0] * w, ay = st.a[1] * h, bx = st.b[0] * w, by = st.b[1] * h, hit = [];
+    for (const [k, x, y] of cells) { if (seen.has(k)) continue; const si = segInfo(x, y, ax, ay, bx, by); if (si.d <= thr) hit.push({ k, t: si.t }); }
+    per.push(hit.sort((a, b) => a.t - b.t).map(c => { seen.add(c.k); return c.k; }));
+  });
+  return perStroke ? per : per.flat();
+}
+/* ---- shape image ---- */
+function buildShapeEl(img) {
+  const w = img.width || img.naturalWidth, h = img.height || img.naturalHeight;
+  const c = mk(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
+  const id = g.getImageData(0, 0, w, h), d = id.data;
+  let hasAlpha = false; for (let i = 3; i < d.length; i += 16) if (d[i] < 250) { hasAlpha = true; break; }
+  let bg = [0, 0, 0];
+  if (!hasAlpha) {                       // opaque image: background = average of the corners
+    const pts = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]];
+    pts.forEach(([x, y]) => { const i = (y * w + x) * 4; bg[0] += d[i] / 4; bg[1] += d[i + 1] / 4; bg[2] += d[i + 2] / 4; });
+  }
+  const m = mk(w, h), mg = m.getContext('2d'), md = mg.createImageData(w, h);
+  for (let i = 0; i < d.length; i += 4) {
+    const on = hasAlpha ? d[i + 3] > 25 : Math.hypot(d[i] - bg[0], d[i + 1] - bg[1], d[i + 2] - bg[2]) > 48;
+    md.data[i] = md.data[i + 1] = md.data[i + 2] = 255; md.data[i + 3] = on ? 255 : 0;
+  }
+  mg.putImageData(md, 0, 0);
+  shapeEl = { img: c, w, h, hasAlpha, mask: m, display: null };
+  maskCache = null;
+}
+function shapeDisplay() {
+  if (!shapeEl) return null;
+  const sh = S.shape;
+  if (!sh.tint && !sh.invert) return shapeEl.img;
+  const k = sh.tint + sh.tintColor + sh.invert;
+  if (shapeEl.display && shapeEl.displayKey === k) return shapeEl.display;
+  const c = mk(shapeEl.w, shapeEl.h), g = c.getContext('2d');
+  if (sh.invert) { g.fillStyle = sh.tint ? sh.tintColor : '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'destination-out'; g.drawImage(shapeEl.mask, 0, 0); }
+  else { g.drawImage(shapeEl.hasAlpha ? shapeEl.img : shapeEl.mask, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = sh.tintColor; g.fillRect(0, 0, c.width, c.height); }
+  shapeEl.display = c; shapeEl.displayKey = k; return c;
+}
+function shapeGeom(size = S.shape.size) {
+  const { w, h } = S.doc, dh = size * h, dw = dh * shapeEl.w / shapeEl.h;
+  return { cx: S.shape.cx * w, cy: S.shape.cy * h, dw, dh, rot: S.shape.rot * Math.PI / 180 };
+}
+function drawShapeImg(ctx, src, alpha, size) {
+  const g = shapeGeom(size);
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(g.cx, g.cy); ctx.rotate(g.rot);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, -g.dw / 2, -g.dh / 2, g.dw, g.dh); ctx.restore();
+}
+function shapeCorners(size) {
+  const g = shapeGeom(size), c = Math.cos(g.rot), s = Math.sin(g.rot);
+  return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const x = a * g.dw / 2, y = b * g.dh / 2; return [g.cx + x * c - y * s, g.cy + x * s + y * c]; });
+}
+let maskCache = null;
+function docMask(size = S.shape.size) {
+  const { w, h } = S.doc, sh = S.shape;
+  const key = [w, h, sh.cx, sh.cy, size, sh.rot, sh.invert, shapeEl.w, shapeEl.h].join('|');
+  if (maskCache && maskCache.key === key) return maskCache;
+  const k = Math.max(w, h) / 1000, mw = Math.ceil(w / k), mh = Math.ceil(h / k);
+  const c = mk(mw, mh), g = c.getContext('2d', { willReadFrequently: true });
+  if (sh.invert) { g.fillStyle = '#fff'; g.fillRect(0, 0, mw, mh); g.globalCompositeOperation = 'destination-out'; }
+  g.setTransform(1 / k, 0, 0, 1 / k, 0, 0); drawShapeImg(g, shapeEl.mask, 1, size);
+  const d = g.getImageData(0, 0, mw, mh).data, a = new Uint8Array(mw * mh);
+  for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3];
+  return (maskCache = { key, a, mw, mh, k });
+}
+let hexSamples = null, hexSamplesR = 0;
+function cellCoverage(m, x, y) {
+  const R = S.doc.hexW / 2;
+  if (!hexSamples || hexSamplesR !== R) {           // ~37 sample points spread over the hexagon
+    hexSamples = []; hexSamplesR = R; const n = 7;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const px = (i / (n - 1) - 0.5) * 2 * R * 0.95, py = (j / (n - 1) - 0.5) * 2 * R * HEX_H * 0.95;
+      if (Math.abs(py) <= HEX_H * R && Math.abs(px) <= R - Math.abs(py) / SQ3) hexSamples.push([px, py]);
+    }
+  }
+  let s = 0;
+  for (const [ox, oy] of hexSamples) {
+    const mx = Math.floor((x + ox) / m.k), my = Math.floor((y + oy) / m.k);
+    if (mx >= 0 && my >= 0 && mx < m.mw && my < m.mh) s += m.a[my * m.mw + mx];
+  }
+  return s / (255 * hexSamples.length);
+}
+const ORDER_DIRS = { tb: [0, 1], bt: [0, -1], lr: [1, 0], rl: [-1, 0], tlbr: [1, 1], trbl: [-1, 1] };
+function imageSlots(size = S.shape.size) {
+  if (!shapeEl) return [];
+  const m = docMask(size), out = [];
+  for (const [k, x, y] of allCells(true)) { const cov = cellCoverage(m, x, y); if (cov >= S.shape.cover) out.push({ k, x, y, cov }); }
+  const [dx, dy] = ORDER_DIRS[S.shape.order] || ORDER_DIRS.tb, L = Math.hypot(dx, dy);
+  const proj = c => (c.x * dx + c.y * dy) / L, perp = c => (-c.x * dy + c.y * dx) / L, band = S.doc.hexW * 0.3;
+  return out.sort((a, b) => (Math.round(proj(a) / band) - Math.round(proj(b) / band)) || (perp(a) - perp(b)));
+}
+function fittedImageSlots(n) {
+  if (S.shape.autoSize && n > 0) {
+    let lo = 0.03, hi = 4;
+    if (imageSlots(hi).length < n) S.shape.size = hi;
+    else {
+      for (let i = 0; i < 22; i++) { const mid = (lo + hi) / 2; if (imageSlots(mid).length >= n) hi = mid; else lo = mid; }
+      let sz = Math.ceil(hi * 1000) / 1000;
+      for (let g = 0; g < 40 && imageSlots(sz).length < n; g++) sz += 0.002;   // counts aren't perfectly monotonic
+      S.shape.size = Math.round(sz * 1000) / 1000;
+    }
+    syncShapeUI();
+  }
+  let cells = imageSlots();
+  if (S.shape.autoSize && cells.length > n) {        // trim the cells that are least inside the shape
+    const drop = new Set([...cells].sort((a, b) => a.cov - b.cov).slice(0, cells.length - n).map(c => c.k));
+    cells = cells.filter(c => !drop.has(c.k));
+  }
+  return cells.map(c => c.k);
+}
+function useImageShape() { return S.shape.source === 'image' && !!shapeEl; }
+function previewSlots() { return useImageShape() ? imageSlots().map(c => c.k) : templateSlots(); }
+function fittedSlots(n) { return useImageShape() ? fittedImageSlots(n) : fittedStrokeSlots(n); }
+async function loadShapeFile(file) {
+  try {
+    const im = await loadImageFile(file);
+    const MAX = 1400, s = Math.min(1, MAX / Math.max(im.w, im.h)), c = mk(im.w * s, im.h * s);
+    c.getContext('2d').drawImage(im.src, 0, 0, c.width, c.height);
+    S.shape.src = c.toDataURL('image/png');
+    buildShapeEl(c);
+    Object.assign(S.shape, { source: 'image', cx: 0.5, cy: 0.5, rot: 0, size: 0.9 });
+    if (activeTab !== 'layout') showTab('layout');
+    if (LV.mode !== 'template') document.querySelector('#modes [data-mode=template]').click();
+    syncShapeUI(); refreshLayout(); touch();
+    toast(`Shape image loaded${shapeEl.hasAlpha ? ' (using its transparency)' : ' (shape = everything that differs from the corner colour)'} — position it, then press “Apply shape & fill”.`, false, 7000);
+  } catch (e) { toast('Could not use that image: ' + e.message, true, 8000); }
+}
+function restoreShapeImage() {
+  if (!S.shape.src) { shapeEl = null; S.shape.source = 'strokes'; return; }
+  const img = new Image(); img.onload = () => { buildShapeEl(img); syncShapeUI(); if (activeTab === 'layout') refreshLayout(); }; img.src = S.shape.src;
+}
+function syncShapeUI() {
+  const sh = S.shape;
+  document.querySelectorAll('#srcModes button').forEach(b => b.classList.toggle('on', b.dataset.src === sh.source));
+  $('strokeUI').style.display = sh.source === 'strokes' ? '' : 'none';
+  $('shapeImgCtrls').style.display = shapeEl ? '' : 'none';
+  $('shapeImgClear').style.display = shapeEl ? '' : 'none';
+  $('shapeImgBtn').textContent = shapeEl ? 'Replace shape image…' : 'Upload shape image…';
+  const set = (id, v, txt) => { $(id).value = v; if ($(id + 'Val')) $(id + 'Val').textContent = txt; };
+  set('shSize', sh.size, Math.round(sh.size * 100) + '%'); set('shRot', sh.rot, Math.round(sh.rot) + '°');
+  set('shOpacity', sh.opacity, Math.round(sh.opacity * 100) + '%'); set('shCover', sh.cover, Math.round(sh.cover * 100) + '%');
+  $('shOrder').value = sh.order; $('shAuto').checked = sh.autoSize; $('shInvert').checked = sh.invert;
+  $('shTint').checked = sh.tint; $('shTintColor').value = sh.tintColor; $('shShow').checked = sh.show; $('shExport').checked = sh.export;
+  if ($('xShape')) syncIncludeUI();
+}
+// Pick the stroke thickness whose slot count best matches the number of people, then trim spare slots from stroke ends.
+function fittedStrokeSlots(n) {
+  let width = S.tpl.width;
+  if (S.tpl.autoWidth !== false && n > 0) {
+    let best = null;
+    for (let wd = 0.6; wd <= 4.001; wd += 0.05) {
+      const c = templateSlots(wd).length, ex = c - n;
+      const score = ex >= 0 ? ex + Math.abs(wd - 2) * 0.5 : 1000 - ex;
+      if (!best || score < best.score) best = { wd, score };
+    }
+    width = S.tpl.width = Math.round(best.wd * 100) / 100;
+    const el = $('tplWidth'); if (el) { el.value = width; $('tplWidthVal').textContent = width.toFixed(2); }
+  }
+  const per = templateSlots(width, true);
+  let excess = per.reduce((a, b) => a + b.length, 0) - n;
+  if (S.tpl.autoWidth !== false && n > 0) {
+    for (let guard = 0; excess > 0 && guard < 1000; guard++) {
+      let trimmed = false;
+      for (let i = per.length - 1; i >= 0 && excess > 0; i--) if (per[i].length > 2) { per[i].pop(); excess--; trimmed = true; }
+      if (!trimmed) break;
+    }
+  }
+  return per.flat();
+}
+function fillOrder() { return S.people.filter(p => !p.excluded); }
+function applyTemplateAndFill() {
+  S.slots = fittedSlots(fillOrder().length);
+  S.people.forEach(p => { p.cell = null; p.lblAuto = true; p.lbl = null; });
+  const ppl = fillOrder();
+  S.slots.forEach((k, i) => { if (ppl[i]) ppl[i].cell = k; });
+  autoPlaceLabels(true); afterLayoutChange();
+  const diff = S.slots.length - ppl.length;
+  const img = useImageShape();
+  toast(diff === 0 ? `Placed all ${ppl.length} people.` : diff > 0 ? `${diff} empty slot(s) — ${img ? 'make the image smaller, raise “Cell inside”' : 'reduce thickness'} or remove slots in ✎ Slots mode.` : `${-diff} people didn't fit — ${img ? 'make the image bigger, lower “Cell inside”' : 'increase thickness, lengthen strokes'} or add slots.`, diff < 0);
+}
+function fillEmptySlots() {
+  const occ = cellMap(); const free = S.slots.filter(k => !occ.has(k));
+  const un = S.people.filter(p => !p.cell); un.forEach((p, i) => { if (free[i]) { p.cell = free[i]; p.lblAuto = true; } });
+  autoPlaceLabels(false); afterLayoutChange();
+}
+function reflowKeepOrder() {
+  const order = placedInOrder();
+  if (!order.length) { afterLayoutChange(); return; }
+  S.slots = fittedSlots(order.length); S.people.forEach(p => { p.cell = null; p.lblAuto = true; p.lbl = null; });
+  order.forEach((p, i) => { if (S.slots[i]) p.cell = S.slots[i]; });
+  autoPlaceLabels(true); afterLayoutChange();
+}
+
+/* ------------------------------ labels ------------------------------ */
+function rectOverlap(a, b) {
+  const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+  return w > 0 && h > 0 ? w * h : 0;
+}
+function autoPlaceLabels(all) {
+  const occ = cellMap(), slotSet = new Set(S.slots), used = new Set(), rects = [];
+  const W = S.doc.hexW, H = W * HEX_H, pad = W * 0.04;
+  const lblRect = (info, x, y) => ({ x: x - info.w / 2 - pad, y: y - info.h / 2 - pad, w: info.w + 2 * pad, h: info.h + 2 * pad });
+  const ordered = placedInOrder();
+  for (const p of ordered) if (!(all || p.lblAuto || !p.lbl) && p.lbl) { used.add(pixelToCell(p.lbl[0], p.lbl[1])); rects.push(lblRect(labelInfo(p), p.lbl[0], p.lbl[1])); }
+  for (const p of ordered) {
+    if (!(all || p.lblAuto || !p.lbl)) continue;
+    const [cx, cy] = cellXY(p.cell);
+    let ox = 0, oy = 0;                         // outward = away from neighbouring photos
+    for (const n of [1, 2]) for (const k of ring(p.cell, n)) if (occ.has(k)) { const [x, y] = cellXY(k), d = Math.hypot(x - cx, y - cy); ox -= (x - cx) / d / n; oy -= (y - cy) / d / n; }
+    let ol = Math.hypot(ox, oy); if (ol < 1e-3) { ox = 1; oy = 0; ol = 1; } ox /= ol; oy /= ol;
+    const info = labelInfo(p); let best = null;
+    for (const n of [1, 2]) for (const k of ring(p.cell, n)) {
+      if (occ.has(k) || used.has(k) || !inDoc(k, W * 0.1)) continue;
+      const [x, y] = cellXY(k), d = Math.hypot(x - cx, y - cy), ux = (x - cx) / d, uy = (y - cy) / d;
+      const r = lblRect(info, x, y), area = r.w * r.h;
+      let clash = 0;                                   // overlap with other names and with photos
+      for (const o of rects) clash += rectOverlap(r, o) / area;
+      for (const kk of ring(k, 1).concat(ring(k, 2))) if (occ.has(kk)) { const [qx, qy] = cellXY(kk); clash += 0.8 * rectOverlap(r, { x: qx - W * 0.42, y: qy - H * 0.46, w: W * 0.84, h: H * 0.92 }) / area; }
+      if (r.x < 0 || r.y < 0 || r.x + r.w > S.doc.w || r.y + r.h > S.doc.h) clash += 1;
+      p.lbl = [x, y]; const cg = curveGeom(p, info, occ);
+      if (cg && cg.clash) clash += 0.4 + 0.05 * cg.clash;  // its line would have to cross a face
+      const score = 1.6 * (ux * ox + uy * oy) - (slotSet.has(k) ? 1.2 : 0) - (n - 1) * 1.1 + 0.3 * Math.abs(ux) - 6 * clash;
+      if (!best || score > best.score) best = { k, score };
+    }
+    const k = best ? best.k : key(parseKey(p.cell)[0] + 1, parseKey(p.cell)[1]);
+    used.add(k); p.lbl = cellXY(k); p.lblAuto = true; rects.push(lblRect(info, p.lbl[0], p.lbl[1]));
+  }
+}
+// Count sample points of a curve that fall inside any photo hexagon (including the person's own).
+function curveClash(g, occ) {
+  const R = S.doc.hexW / 2 * 0.98, rin = R * SQ3 / 2; let n = 0;
+  for (let i = 1; i < 24; i++) {
+    const t = i / 24, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+    const x = a * g.x0 + b * g.mx + c * g.x1, y = a * g.y0 + b * g.my + c * g.y1, k = pixelToCell(x, y);
+    if (!occ.has(k)) continue;
+    const [cx, cy] = cellXY(k), dx = Math.abs(x - cx), dy = Math.abs(y - cy);
+    if (dy <= rin && dx <= R - dy / SQ3) n++;
+  }
+  return n;
+}
+function curveGeom(p, info, occ) {
+  const base = curveBase(p, info); if (!base) return null;
+  if (p.bend != null) return curveAt(base, p.bend);
+  occ = occ || cellMap();
+  const d = S.label.curveBend * base.sgn || 0.0001;
+  let best = null;                                   // try a few bends, keep the first that misses every face
+  for (const b of [d, -d, d * 0.5, -d * 0.5, 0, d * 1.8, -d * 1.8, d * 2.6, -d * 2.6]) {
+    const g = curveAt(base, b), clash = curveClash(g, occ), score = clash * 10 + Math.abs(b - d);
+    if (!best || score < best.score) best = { g, score, clash };
+    if (clash === 0 && b === d) break;
+  }
+  best.g.clash = best.clash;
+  return best.g;
+}
+function curveAt(o, b) {
+  return { x0: o.x0, y0: o.y0, mx: (o.x0 + o.x1) / 2 + o.px * b * o.len * 0.5, my: (o.y0 + o.y1) / 2 + o.py * b * o.len * 0.5, x1: o.x1, y1: o.y1, b };
+}
+function curveBase(p, info) {
+  if (!p.cell || !p.lbl) return null;
+  const W = S.doc.hexW, [cx, cy] = cellXY(p.cell), [lx, ly] = p.lbl;
+  const dx = cx - lx, dy = cy - ly, L = Math.hypot(dx, dy); if (L < 1) return null;
+  const ux = dx / L, uy = dy / L;
+  const pad = info.fs * 0.3, hw = info.w / 2 + pad, hh = info.h / 2 + pad;
+  const ts = Math.min(Math.abs(ux) > 1e-6 ? hw / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-6 ? hh / Math.abs(uy) : 1e9);
+  const ang = Math.atan2(-uy, -ux) * 180 / Math.PI;
+  let dd = ((ang - 30) % 60 + 60) % 60; if (dd > 30) dd -= 60;
+  const rr = (SQ3 / 2 * W / 2) / Math.cos(dd * Math.PI / 180) + S.border.width * W * 0.5 + S.label.curveW * W;
+  if (ts + rr >= L - W * 0.05) return null;
+  const x0 = lx + ux * ts, y0 = ly + uy * ts, x1 = cx - ux * rr, y1 = cy - uy * rr, len = Math.hypot(x1 - x0, y1 - y0);
+  const px = -(y1 - y0) / len, py = (x1 - x0) / len;
+  const sgn = Math.abs(py) > 0.15 ? Math.sign(py) : (px >= 0 ? 1 : -1);   // default: bow downwards
+  return { x0, y0, x1, y1, len, px, py, sgn };
+}
+function strokeCurve(ctx, g, W) {
+  const lw = S.label.curveW * W; ctx.fillStyle = ctx.strokeStyle = S.label.curveColor;
+  if (!S.label.taper) {
+    ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(g.x0, g.y0); ctx.quadraticCurveTo(g.mx, g.my, g.x1, g.y1); ctx.stroke(); return;
+  }
+  const N = 28, L = [], Rr = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+    const x = a * g.x0 + b * g.mx + c * g.x1, y = a * g.y0 + b * g.my + c * g.y1;
+    let tx = 2 * (1 - t) * (g.mx - g.x0) + 2 * t * (g.x1 - g.mx), ty = 2 * (1 - t) * (g.my - g.y0) + 2 * t * (g.y1 - g.my);
+    const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+    const wv = lw * (0.45 + 0.75 * Math.sin(Math.PI * Math.pow(t, 0.85))) / 2;     // thin–thick–thin brush
+    L.push([x - ty * wv, y + tx * wv]); Rr.push([x + ty * wv, y - tx * wv]);
+  }
+  ctx.beginPath(); L.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+  for (let i = Rr.length - 1; i >= 0; i--) ctx.lineTo(Rr[i][0], Rr[i][1]); ctx.closePath(); ctx.fill();
+  for (const [x, y] of [[g.x0, g.y0], [g.x1, g.y1]]) { ctx.beginPath(); ctx.arc(x, y, lw * 0.45 / 2, 0, Math.PI * 2); ctx.fill(); }
+}
+function drawLabelText(ctx, info, x, y) {
+  ctx.font = fontCss(info.fs); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = S.label.color;
+  const b0 = y - info.h / 2 + 0.72 * info.fs;
+  info.lines.forEach((l, i) => ctx.fillText(l, x, b0 + i * info.lead));
+  return b0;
+}
+function drawBorder(ctx, cx, cy, W, color, part, pxScale = 1) {
+  const bw = S.border.width * W, gl = S.border.glow * W;
+  ctx.save(); hexPath(ctx, cx, cy, W / 2);
+  if (part === 'glow' && gl > 0 && S.border.glowOpacity > 0) {
+    ctx.shadowColor = rgba(color, S.border.glowOpacity); ctx.shadowBlur = gl * pxScale; ctx.fillStyle = color; ctx.fill();
+  }
+  if (part === 'stroke' && bw > 0) { ctx.lineWidth = bw; ctx.strokeStyle = color; ctx.lineJoin = 'round'; ctx.stroke(); }
+  ctx.restore();
+}
+function drawBackground(ctx, w, h) {
+  ctx.fillStyle = S.doc.bg; ctx.fillRect(0, 0, w, h);
+  if (bgImg) { const s = Math.max(w / bgImg.w, h / bgImg.h); ctx.drawImage(bgImg.src, (w - bgImg.w * s) / 2, (h - bgImg.h * s) / 2, bgImg.w * s, bgImg.h * s); }
+}
+function drawGrid(ctx, lw, color) {
+  const R = S.doc.hexW / 2; ctx.beginPath();
+  for (const [, x, y] of allCells(false)) { const pts = hexPts(x, y, R); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); }
+  ctx.lineWidth = lw; ctx.strokeStyle = color; ctx.stroke();
+}
+
+/* ------------------------------ face detection (MediaPipe, loaded on demand) ------------------------------ */
+let detectorP = null;
+function getDetector() {
+  if (!detectorP) detectorP = (async () => {
+    const mod = await import(LIB.mpBase + '/vision_bundle.mjs');
+    const files = await mod.FilesetResolver.forVisionTasks(LIB.mpBase + '/wasm');
+    return mod.FaceDetector.createFromOptions(files, { baseOptions: { modelAssetPath: LIB.mpModel, delegate: 'CPU' }, runningMode: 'IMAGE', minDetectionConfidence: 0.4 });
+  })().catch(e => { detectorP = null; throw e; });
+  return detectorP;
+}
+function detectFace(det, p) {
+  const s = Math.min(1, 1024 / Math.max(p.iw, p.ih)); const c = mk(p.iw * s, p.ih * s);
+  c.getContext('2d').drawImage(p.img, 0, 0, c.width, c.height);
+  const r = det.detect(c); const ds = (r && r.detections) || []; if (!ds.length) return null;
+  const d = ds.reduce((a, b) => (b.boundingBox.width * b.boundingBox.height > a.boundingBox.width * a.boundingBox.height ? b : a));
+  const bb = d.boundingBox, sx = p.iw / c.width, sy = p.ih / c.height;
+  return { x: (bb.originX + bb.width / 2) * sx, y: (bb.originY + bb.height / 2) * sy, w: bb.width * sx, h: bb.height * sy };
+}
+async function autoFrame(list, force) {
+  let det;
+  try { toast('Loading face detector…', false, 0); det = await getDetector(); }
+  catch (e) { toast('Face detection unavailable: ' + e.message + ' — default framing kept, adjust by hand.', true, 7000); return; }
+  let found = 0, filled = 0, done = 0;
+  for (const p of list) {
+    if (p.ph && p.phArt) continue;
+    if (force || !p.faceTried) { try { p.face = detectFace(det, p); } catch (e) { p.face = null; } p.faceTried = true; }
+    if (frameFromFace(p)) { found++; if (hasGap(p)) filled++; }
+    invalidate(p, false); done++;
+    if (done % 3 === 0) { toast(`Framing faces… ${done}/${list.length}`, false, 0); await nextFrame(); }
+  }
+  const missed = list.filter(p => !(p.ph && p.phArt) && !p.face).length;
+  toast(`Framed ${found} face(s)` + (filled ? `, ${filled} needed background fill` : '') + (missed ? `, ${missed} without a detectable face — check those by hand.` : '.'), false, 6000);
+  refreshAll();
+}
+
+/* ------------------------------ loading files ------------------------------ */
+async function addFiles(fileList) {
+  const files = Array.from(fileList).filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|avif|tiff?|hei[cf])$/i.test(f.name));
+  if (!files.length) return;
+  const bad = []; let i = 0;
+  for (const f of files) {
+    i++; if (i % 4 === 0) { toast(`Loading ${i}/${files.length}…`, false, 0); await nextFrame(); }
+    if (/hei[cf]$/i.test(f.name) || /hei[cf]/i.test(f.type)) toast(`Converting HEIC photo ${f.name}…`, false, 0);
+    let im; try { im = await loadImageFile(f); } catch (e) { bad.push(`${f.name}: ${e.message}`); continue; }
+    const p = { id: uid++, fname: f.name, name: parseName(f.name), lines: null, group: S.activeGroup, img: im.src, iw: im.w, ih: im.h,
+      crop: { z: 1, ox: 0, oy: 0 }, lock: !!S.frame.lockDefault, fillMode: 'extend', fillColor: '#808080', ph: false, phArt: true,
+      reviewed: false, face: null, faceTried: false, cell: null, lbl: null, lblAuto: true, bend: null, _thumb: null };
+    p.ph = detectPlaceholder(im.src, im.w, im.h, f.name);
+    defaultFrame(p); p.fillColor = sampleEdgeColor(p);
+    if (pending && pending[f.name]) applySaved(p, pending[f.name]);
+    S.people.push(p);
+  }
+  if (pending) {
+    S.people.sort((a, b) => (pending[a.fname]?.order ?? 1e6) - (pending[b.fname]?.order ?? 1e6));
+  }
+  if (cur < 0 && S.people.length) cur = 0;
+  toast(`Loaded ${files.length - bad.length} photo(s). ${S.people.filter(p => p.ph).length} placeholder(s) detected.` + (bad.length ? `\nCould not read ${bad.length}:\n• ` + bad.join('\n• ') : ''), !!bad.length, bad.length ? 20000 : 5000);
+  refreshAll(); touch();
+}
+function applySaved(p, d) {
+  for (const k of ['name', 'lines', 'group', 'lock', 'fillMode', 'fillColor', 'ph', 'phArt', 'reviewed', 'face', 'faceTried', 'cell', 'lbl', 'lblAuto', 'bend', 'fillManual']) if (k in d) p[k] = d[k];
+  if (d.crop) p.crop = { ...d.crop };
+  if (!S.groups.some(g => g.id === p.group)) p.group = S.groups[0].id;
+}
+
+/* ------------------------------ project save / load / autosave ------------------------------ */
+function projectData() {
+  return { app: 'hex-collage-builder', v: 1, groups: S.groups, activeGroup: S.activeGroup, doc: S.doc, tpl: S.tpl, slots: S.slots,
+    label: S.label, border: S.border, frame: S.frame, ph: S.ph, shape: S.shape, out: S.out,
+    people: S.people.map((p, i) => ({ fname: p.fname, order: i, name: p.name, lines: p.lines, group: p.group, crop: p.crop, lock: p.lock, fillMode: p.fillMode,
+      fillColor: p.fillColor, fillManual: p.fillManual, ph: p.ph, phArt: p.phArt, reviewed: p.reviewed, face: p.face, faceTried: p.faceTried, cell: p.cell, lbl: p.lbl, lblAuto: p.lblAuto, bend: p.bend })) };
+}
+function applyProject(d, fromStorage) {
+  if (!d || d.app !== 'hex-collage-builder') throw new Error('Not a Hex Collage project file');
+  if (d.groups?.length) S.groups = d.groups;
+  S.activeGroup = d.activeGroup && S.groups.some(g => g.id === d.activeGroup) ? d.activeGroup : S.groups[0].id;
+  Object.assign(S.doc, d.doc || {}); if (d.tpl) S.tpl = d.tpl; S.slots = d.slots || [];
+  Object.assign(S.label, d.label || {}); Object.assign(S.border, d.border || {}); Object.assign(S.frame, d.frame || {}); Object.assign(S.ph, d.ph || {});
+  if (d.shape) { Object.assign(S.shape, d.shape); restoreShapeImage(); }
+  Object.assign(S.out, d.out || {});
+  pending = {}; (d.people || []).forEach(x => pending[x.fname] = x);
+  linesCache.clear();
+  let matched = 0;
+  for (const p of S.people) if (pending[p.fname]) { applySaved(p, pending[p.fname]); p._thumb = null; matched++; }
+  if (S.people.length) S.people.sort((a, b) => (pending[a.fname]?.order ?? 1e6) - (pending[b.fname]?.order ?? 1e6));
+  const total = Object.keys(pending).length, missing = total - matched;
+  syncSettingsUI(); refreshAll();
+  return { total, matched, missing };
+}
+let saveTimer = null;
+function touch() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    if (!S.people.length && !S.shape.src) return;
+    const d = projectData();
+    try { localStorage.setItem('hexCollageProject', JSON.stringify(d)); }
+    catch (e) {                                 // too big for browser storage → save without the shape picture
+      try { localStorage.setItem('hexCollageProject', JSON.stringify({ ...d, shape: { ...d.shape, src: null } })); } catch (e2) { /* blocked */ }
+    }
+  }, 700);
+}
+
+/* ------------------------------ refresh / tabs ------------------------------ */
+let activeTab = 'photos';
+function showTab(t) {
+  activeTab = t;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  document.querySelectorAll('.tab').forEach(s => s.classList.toggle('active', s.id === 'tab-' + t));
+  if (t === 'crop') { if (cur < 0 && S.people.length) cur = 0; buildCropList(); syncCropUI(); drawCrop(); }
+  if (t === 'export') drawPreview();
+  if (t === 'layout') { if (!S.slots.length && S.people.length) applyTemplateAndFill(); else { autoPlaceLabels(false); refreshLayout(); } }
+}
+function refreshAll() {
+  $('nPhotos').textContent = S.people.length ? `(${S.people.length})` : '';
+  $('nCrop').textContent = S.people.length ? `${S.people.filter(p => p.reviewed).length}/${S.people.length} ✓` : '';
+  const placed = S.people.filter(p => p.cell).length;
+  $('nLayout').textContent = S.people.length ? `${placed}/${S.people.length} placed` : '';
+  buildGroups(); buildPeopleTable();
+  if (activeTab === 'crop') { buildCropList(); syncCropUI(); drawCrop(); }
+  if (activeTab === 'layout') refreshLayout();
+}
+let thumbQueue = new Set(), thumbRaf = 0;
+function invalidate(p, redrawLists = true) {
+  p._thumb = null; touch();
+  if (!redrawLists) return;
+  thumbQueue.add(p);
+  if (!thumbRaf) thumbRaf = requestAnimationFrame(() => {
+    thumbRaf = 0;
+    for (const q of thumbQueue) document.querySelectorAll(`canvas[data-pid="${q.id}"]`).forEach(c => paintThumb(c, q));
+    thumbQueue.clear();
+    if (activeTab === 'layout') drawLayout();
+  });
+}
+
+/* ------------------------------ Photos tab ------------------------------ */
+function buildGroups() {
+  const gl = $('groupList'); gl.innerHTML = '';
+  S.groups.forEach(g => {
+    const n = S.people.filter(p => p.group === g.id).length;
+    const d = document.createElement('div'); d.className = 'group-item';
+    d.innerHTML = `<input type="color" value="${g.color}"><input type="text"><span class="cnt">${n}</span><button class="small ghost" title="Delete group">✕</button>`;
+    const [col, nm] = d.querySelectorAll('input'); nm.value = g.name;
+    col.oninput = () => { g.color = col.value; invalidateLayout(); touch(); };
+    nm.onchange = () => { g.name = nm.value.trim() || g.name; buildGroupSelects(); touch(); };
+    d.querySelector('button').onclick = () => {
+      if (S.groups.length === 1) return toast('Keep at least one group.');
+      S.groups = S.groups.filter(x => x !== g); S.people.forEach(p => { if (p.group === g.id) p.group = S.groups[0].id; });
+      if (S.activeGroup === g.id) S.activeGroup = S.groups[0].id; refreshAll(); touch();
+    };
+    gl.appendChild(d);
+  });
+  buildGroupSelects();
+}
+function buildGroupSelects() {
+  const opts = S.groups.map(g => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('');
+  $('activeGroup').innerHTML = opts; $('activeGroup').value = S.activeGroup;
+  $('groupSelect').innerHTML = opts; if (S.people[cur]) $('groupSelect').value = S.people[cur].group;
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function statusBadges(p) {
+  let s = '';
+  if (p.reviewed) s += '<span class="badge ok">✓ approved</span>';
+  if (p.ph) s += '<span class="badge">placeholder</span>';
+  else if (p.face) s += '<span class="badge face">face</span>';
+  if (hasGap(p)) s += '<span class="badge warn">fill</span>';
+  if (p.cell) s += '<span class="badge">placed</span>';
+  return s;
+}
+function buildPeopleTable() {
+  const tb = $('peopleBody'); tb.innerHTML = '';
+  $('emptyHint').style.display = S.people.length ? 'none' : 'block';
+  const gopts = S.groups.map(g => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('');
+  S.people.forEach((p, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><canvas class="th" width="104" height="90" data-pid="${p.id}"></canvas></td>
+      <td><input type="text"></td><td class="lines"></td><td><select>${gopts}</select></td>
+      <td style="text-align:center"><input type="checkbox"></td><td>${statusBadges(p)}</td>
+      <td class="fname" title="${escapeHtml(p.fname)}">${escapeHtml(p.fname)}</td><td><button class="small ghost" title="Remove">✕</button></td>`;
+    const [nm, ph] = tr.querySelectorAll('input'); const gs = tr.querySelector('select');
+    nm.value = p.name; gs.value = p.group; ph.checked = p.ph; tr.querySelector('.lines').textContent = labelText(p);
+    nm.onchange = () => { p.name = nm.value.trim() || p.name; tr.querySelector('.lines').textContent = labelText(p); touch(); if (activeTab === 'layout') drawLayout(); };
+    gs.onchange = () => { p.group = gs.value; refreshAll(); touch(); };
+    ph.onchange = () => { p.ph = ph.checked; p.phArt = true; if (!p.ph) defaultFrame(p); invalidate(p); refreshAll(); };
+    tr.querySelector('canvas').onclick = () => { cur = i; showTab('crop'); };
+    tr.querySelector('canvas').style.cursor = 'pointer';
+    tr.querySelector('button').onclick = () => { S.people.splice(i, 1); if (sel === p) sel = null; if (cur >= S.people.length) cur = S.people.length - 1; refreshAll(); touch(); };
+    paintThumb(tr.querySelector('canvas'), p);
+    tb.appendChild(tr);
+  });
+}
+function lastName(p) { const w = p.name.split(' '); return w[w.length - 1].toLowerCase(); }
+function sortPeople(how) {
+  const gi = g => S.groups.findIndex(x => x.id === g);
+  const cmp = { file: (a, b) => a.fname.localeCompare(b.fname, undefined, { numeric: true }), first: (a, b) => a.name.localeCompare(b.name),
+    last: (a, b) => lastName(a).localeCompare(lastName(b)) || a.name.localeCompare(b.name), group: (a, b) => gi(a.group) - gi(b.group) }[how];
+  const curP = S.people[cur];
+  S.people.sort(how === 'group' ? (a, b) => cmp(a, b) || 0 : cmp);   // group sort is stable: keeps order inside groups
+  cur = S.people.indexOf(curP); refreshAll(); touch();
+  toast('Order changed. Use “Apply shape & fill” in the Layout tab to re-fill in this order.');
+}
+
+/* ------------------------------ Crop tab ------------------------------ */
+const CC = $('cropCanvas'), cctx = CC.getContext('2d');
+const CV = { w: 460, h: 440, hexW: 330 };
+const ZMIN = Math.log(0.15), ZMAX = Math.log(8);
+const zToSlider = z => Math.round((Math.log(z) - ZMIN) / (ZMAX - ZMIN) * 1000);
+const sliderToZ = v => Math.exp(ZMIN + (ZMAX - ZMIN) * v / 1000);
+function buildCropList() {
+  const L = $('cropList'); L.innerHTML = '';
+  S.people.forEach((p, i) => {
+    const d = document.createElement('div'); d.className = 'pitem' + (i === cur ? ' cur' : '');
+    d.innerHTML = `<canvas width="80" height="70" data-pid="${p.id}"></canvas><span class="nm"></span><span class="st">${p.reviewed ? '<span style="color:var(--accent)">✓</span>' : ''}${hasGap(p) ? '<span style="color:var(--warn)" title="background fill">◐</span>' : ''}</span>`;
+    d.querySelector('.nm').textContent = p.name;
+    d.onclick = () => { cur = i; buildCropList(); syncCropUI(); drawCrop(); };
+    paintThumb(d.querySelector('canvas'), p);
+    L.appendChild(d);
+  });
+  const c = L.querySelector('.cur'); if (c) c.scrollIntoView({ block: 'nearest' });
+}
+function syncCropUI() {
+  const p = S.people[cur];
+  const dis = !p;
+  ['zoomSlider', 'xSlider', 'ySlider', 'lockChk', 'fillMode', 'fillColor', 'phChk', 'nameInput', 'linesInput', 'groupSelect', 'approveBtn', 'prevBtn', 'nextBtn', 'fitBtn', 'faceBtn', 'pngBtn', 'sampleBtn'].forEach(id => $(id).disabled = dis);
+  if (!p) { $('cropName').textContent = 'Load photos in the Photos tab'; $('cropCounter').textContent = '0 / 0'; return; }
+  $('cropName').textContent = p.fname; $('cropCounter').textContent = `${cur + 1} / ${S.people.length}`;
+  $('cropDot').style.background = groupOf(p).color;
+  $('zoomSlider').value = zToSlider(p.crop.z); $('zoomVal').textContent = Math.round(p.crop.z * 100) + '%';
+  $('xSlider').value = p.crop.ox; $('xVal').textContent = Math.round(p.crop.ox * 100);
+  $('ySlider').value = p.crop.oy; $('yVal').textContent = Math.round(p.crop.oy * 100);
+  $('lockChk').checked = p.lock; $('fillRow').style.display = p.lock ? 'none' : 'block';
+  $('fillMode').value = p.fillMode; $('fillColor').value = p.fillColor; $('fillColor').style.display = p.fillMode === 'solid' ? '' : 'none';
+  $('sampleBtn').style.display = p.fillMode === 'solid' ? '' : 'none';
+  $('phChk').checked = p.ph && p.phArt;
+  if (document.activeElement !== $('nameInput')) $('nameInput').value = p.name;
+  if (document.activeElement !== $('linesInput')) { $('linesInput').value = p.lines || ''; $('linesInput').placeholder = autoLines(p.name) + '\n(automatic)'; }
+  $('groupSelect').value = p.group;
+  $('approveBtn').textContent = p.reviewed ? '✓ Approved — next' : '✓ Approve & next';
+}
+function drawCrop() {
+  const dpr = window.devicePixelRatio || 1;
+  if (CC.width !== CV.w * dpr) { CC.width = CV.w * dpr; CC.height = CV.h * dpr; }
+  const c = cctx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, CV.w, CV.h);
+  const p = S.people[cur]; const W = CV.hexW, cx = CV.w / 2, cy = CV.h / 2;
+  if (!p) { c.fillStyle = '#333'; hexPath(c, cx, cy, W / 2); c.fill(); return; }
+  const usesArt = p.ph && p.phArt;
+  if (!usesArt) {                                    // ghost of the whole photo
+    const iw = p.crop.z * W, ih = iw * p.ih / p.iw;
+    c.save(); c.globalAlpha = 0.35; c.drawImage(p.img, cx + p.crop.ox * W - iw / 2, cy + p.crop.oy * W - ih / 2, iw, ih); c.restore();
+  }
+  c.save(); c.beginPath(); c.rect(0, 0, CV.w, CV.h); const pts = hexPts(cx, cy, W / 2); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath();
+  c.fillStyle = 'rgba(10,10,13,0.55)'; c.fill('evenodd'); c.restore();
+  drawPersonInto(c, p, cx, cy, W, { res: dpr });
+  hexPath(c, cx, cy, W / 2); c.lineWidth = 2; c.strokeStyle = rgba(groupOf(p).color, 0.9); c.stroke();
+  if (p.face && !usesArt) {                         // face box hint
+    const k = p.crop.z * W / p.iw, fx = cx + p.crop.ox * W + (p.face.x - p.iw / 2) * k, fy = cy + p.crop.oy * W + (p.face.y - p.ih / 2) * k;
+    c.save(); c.setLineDash([4, 4]); c.strokeStyle = 'rgba(66,245,200,0.55)'; c.lineWidth = 1;
+    c.strokeRect(fx - p.face.w * k / 2, fy - p.face.h * k / 2, p.face.w * k, p.face.h * k); c.restore();
+  }
+}
+function cropChanged(p, list = true) { if (p.lock) clampCrop(p); syncCropUI(); drawCrop(); invalidate(p, list); }
+function setZoomAround(p, z, px, py) {   // px,py: point in hex units that stays put
+  const old = p.crop.z; z = clamp(z, 0.15, 8); if (p.lock) z = Math.max(z, coverZ(p));
+  const r = z / old; p.crop.ox = px - (px - p.crop.ox) * r; p.crop.oy = py - (py - p.crop.oy) * r; p.crop.z = z; cropChanged(p);
+}
+$('zoomSlider').oninput = () => { const p = S.people[cur]; if (p) setZoomAround(p, sliderToZ(+$('zoomSlider').value), 0, 0); };
+$('xSlider').oninput = () => { const p = S.people[cur]; if (p) { p.crop.ox = +$('xSlider').value; cropChanged(p); } };
+$('ySlider').oninput = () => { const p = S.people[cur]; if (p) { p.crop.oy = +$('ySlider').value; cropChanged(p); } };
+$('lockChk').onchange = () => { const p = S.people[cur]; if (!p) return; p.lock = $('lockChk').checked; if (!p.lock && p.fillColor === '#808080') p.fillColor = sampleEdgeColor(p); cropChanged(p); buildCropList(); };
+$('fillMode').onchange = () => { const p = S.people[cur]; if (p) { p.fillMode = $('fillMode').value; cropChanged(p); } };
+$('fillColor').oninput = () => { const p = S.people[cur]; if (p) { p.fillColor = $('fillColor').value; p.fillManual = true; cropChanged(p); } };
+$('sampleBtn').onclick = () => { const p = S.people[cur]; if (p) { p.fillColor = sampleEdgeColor(p); p.fillManual = false; cropChanged(p); } };
+$('phChk').onchange = () => { const p = S.people[cur]; if (!p) return; p.ph = $('phChk').checked; p.phArt = true; cropChanged(p); buildCropList(); };
+$('fitBtn').onclick = () => { const p = S.people[cur]; if (p) { defaultFrame(p); cropChanged(p); } };
+$('faceBtn').onclick = async () => { const p = S.people[cur]; if (!p) return; await autoFrame([p], true); if (!p.face) toast('No face found in this photo — position it by hand.', true); syncCropUI(); drawCrop(); };
+$('pngBtn').onclick = () => { const p = S.people[cur]; if (!p) return; renderHex(p, +$('outSize').value).toBlob(b => download(b, safeFile(p.name) + '_hex.png'), 'image/png'); };
+$('nameInput').oninput = () => { const p = S.people[cur]; if (!p) return; p.name = $('nameInput').value; $('linesInput').placeholder = autoLines(p.name) + '\n(automatic)'; const it = $('cropList').querySelector('.cur .nm'); if (it) it.textContent = p.name; touch(); };
+$('nameInput').onchange = () => buildPeopleTable();
+$('linesInput').oninput = () => { const p = S.people[cur]; if (p) { p.lines = $('linesInput').value || null; touch(); } };
+$('linesAutoBtn').onclick = () => { const p = S.people[cur]; if (p) { p.lines = null; $('linesInput').value = ''; touch(); } };
+$('groupSelect').onchange = () => { const p = S.people[cur]; if (p) { p.group = $('groupSelect').value; syncCropUI(); drawCrop(); invalidateLayout(); touch(); } };
+function go(d) { if (!S.people.length) return; cur = clamp(cur + d, 0, S.people.length - 1); buildCropList(); syncCropUI(); drawCrop(); }
+$('prevBtn').onclick = () => go(-1);
+$('nextBtn').onclick = () => go(1);
+$('approveBtn').onclick = () => {
+  const p = S.people[cur]; if (!p) return; p.reviewed = true; touch();
+  const nxt = S.people.findIndex((q, i) => i > cur && !q.reviewed);
+  if (nxt >= 0) cur = nxt; else if (cur < S.people.length - 1) cur++; else toast('That was the last one. 🎉 Head to the Layout tab.');
+  buildCropList(); syncCropUI(); drawCrop(); refreshCounts();
+};
+function refreshCounts() { $('nCrop').textContent = S.people.length ? `${S.people.filter(p => p.reviewed).length}/${S.people.length} ✓` : ''; }
+$('lockDefault').onchange = () => {
+  S.frame.lockDefault = $('lockDefault').checked; let n = 0;
+  for (const p of S.people) {
+    if (p.reviewed || (p.ph && p.phArt)) continue;
+    p.lock = S.frame.lockDefault;
+    if (p.face) frameFromFace(p); else clampCrop(p, true);
+    p._thumb = null; n++;
+  }
+  touch(); refreshAll(); toast(`Lock to bounds ${S.frame.lockDefault ? 'on' : 'off'} for ${n} un-approved photo(s).`);
+};
+$('autoAllBtn').onclick = () => autoFrame(S.people.filter(p => !p.reviewed), false);
+function bindRange(id, get, set, fmt, after) {
+  const el = $(id), v = $(id + 'Val');
+  el.value = get(); if (v) v.textContent = fmt(get());
+  el.oninput = () => { set(+el.value); if (v) v.textContent = fmt(+el.value); after && after(); touch(); };
+}
+let reframeTimer = 0;
+function reframeAuto() {
+  clearTimeout(reframeTimer);
+  reframeTimer = setTimeout(() => { S.people.forEach(p => { if (!p.reviewed && p.face && !(p.ph && p.phArt)) { frameFromFace(p); p._thumb = null; } }); if (activeTab === 'crop') { buildCropList(); syncCropUI(); drawCrop(); } }, 120);
+}
+// pointer: drag + pinch
+const ptrs = new Map(); let pinch0 = null;
+CC.addEventListener('pointerdown', e => { CC.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); CC.classList.add('grabbing'); if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: S.people[cur]?.crop.z }; } });
+CC.addEventListener('pointermove', e => {
+  const p = S.people[cur]; if (!p || !ptrs.has(e.pointerId)) return;
+  const last = ptrs.get(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 2 && pinch0) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); setZoomAround(p, pinch0.z * d / pinch0.d, 0, 0); return; }
+  const sc = CC.getBoundingClientRect().width / CV.w;
+  p.crop.ox += (e.clientX - last[0]) / sc / CV.hexW; p.crop.oy += (e.clientY - last[1]) / sc / CV.hexW; cropChanged(p, false);
+});
+const endPtr = e => { ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = null; if (!ptrs.size) { CC.classList.remove('grabbing'); const p = S.people[cur]; if (p) invalidate(p); } };
+CC.addEventListener('pointerup', endPtr); CC.addEventListener('pointercancel', endPtr);
+CC.addEventListener('wheel', e => {
+  e.preventDefault(); const p = S.people[cur]; if (!p) return;
+  const r = CC.getBoundingClientRect(), sc = r.width / CV.w;
+  const px = ((e.clientX - r.left) / sc - CV.w / 2) / CV.hexW, py = ((e.clientY - r.top) / sc - CV.h / 2) / CV.hexW;
+  setZoomAround(p, p.crop.z * Math.exp(-e.deltaY * 0.0015), px, py);
+}, { passive: false });
+document.addEventListener('keydown', e => {
+  if (activeTab !== 'crop') return;
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) && document.activeElement.type !== 'range' && document.activeElement.type !== 'checkbox') return;
+  const p = S.people[cur]; if (!p) return;
+  const st = e.shiftKey ? 0.03 : 0.005; let used = true;
+  switch (e.key) {
+    case 'ArrowLeft': p.crop.ox -= st; cropChanged(p); break;
+    case 'ArrowRight': p.crop.ox += st; cropChanged(p); break;
+    case 'ArrowUp': p.crop.oy -= st; cropChanged(p); break;
+    case 'ArrowDown': p.crop.oy += st; cropChanged(p); break;
+    case '+': case '=': setZoomAround(p, p.crop.z * (e.shiftKey ? 1.1 : 1.02), 0, 0); break;
+    case '-': case '_': setZoomAround(p, p.crop.z / (e.shiftKey ? 1.1 : 1.02), 0, 0); break;
+    case 'Enter': $('approveBtn').click(); break;
+    case 'PageDown': go(1); break;
+    case 'PageUp': go(-1); break;
+    default: used = false;
+  }
+  if (used) e.preventDefault();
+});
+
+/* ------------------------------ Layout tab ------------------------------ */
+const LC = $('layoutCanvas'), lctx = LC.getContext('2d');
+const LV = { vs: 0.25, zoom: 1, mode: 'arrange', drag: null, hover: null };
+const MODE_HINTS = {
+  arrange: 'Drag a photo onto another to swap them, or onto an empty cell to move it. Drag a name to reposition it (it snaps to cells; hold Alt for free placement). Double-click a photo to edit its crop. Delete key removes the selected photo from the layout.',
+  paint: 'Click or drag over cells to add slots (added to the end of the fill order). Click an empty slot to remove it. Numbers show the fill order.',
+  template: 'Strokes: drag ● / ○ handles to reshape, the middle ◆ to move a whole stroke. Image: drag it to move, drag a corner ■ to resize, scroll to zoom. Shaded cells preview the slots; press “Apply shape & fill” to use them.',
+};
+function invalidateLayout() { if (activeTab === 'layout') drawLayout(); }
+function afterLayoutChange() { touch(); refreshLayout(); const placed = S.people.filter(p => p.cell).length; $('nLayout').textContent = S.people.length ? `${placed}/${S.people.length} placed` : ''; }
+function refreshLayout() {
+  if (activeTab !== 'layout') return;
+  sizeLayoutCanvas(); drawLayout(); buildStrokeList(); buildUnplaced(); syncSel(); updateCount();
+}
+function updateCount() {
+  const n = S.people.length, s = S.slots.length, placed = S.people.filter(p => p.cell).length, prev = LV.mode === 'template' ? previewSlots().length : null;
+  const el = $('slotCount');
+  el.innerHTML = `Slots <b>${s}</b> · people <b>${n}</b> · placed <b>${placed}</b>` + (prev != null ? `<br><span class="muted">Shape preview: ${prev} slots</span>` : '');
+  el.classList.toggle('bad', s !== n || placed !== n);
+}
+function sizeLayoutCanvas() {
+  const wrap = $('canvasWrap'); const availW = wrap.clientWidth - 2, availH = Math.max(300, window.innerHeight - 170);
+  LV.vs = Math.min(availW / S.doc.w, availH / S.doc.h) * LV.zoom;
+  LV.vs = Math.max(LV.vs, 0.02);
+}
+function drawLayout() {
+  const { w, h, hexW: W } = S.doc, H = W * HEX_H, dpr = window.devicePixelRatio || 1, vs = LV.vs;
+  const cw = Math.round(w * vs), ch = Math.round(h * vs);
+  if (LC.width !== Math.round(cw * dpr) || LC.height !== Math.round(ch * dpr)) { LC.width = Math.round(cw * dpr); LC.height = Math.round(ch * dpr); LC.style.width = cw + 'px'; LC.style.height = ch + 'px'; }
+  const c = lctx; c.setTransform(dpr * vs, 0, 0, dpr * vs, 0, 0);
+  drawBackground(c, w, h);
+  if (shapeEl && (S.shape.show || LV.mode === 'template')) drawShapeImg(c, shapeDisplay(), S.shape.show ? S.shape.opacity : 0.15);
+  if (S.doc.showGrid) drawGrid(c, Math.max(S.doc.gridWidth, 1 / vs), rgba(S.doc.gridColor, S.doc.gridOpacity));
+  const occ = cellMap(), px = 1 / vs;
+  // empty slots
+  const slotIdx = new Map(S.slots.map((k, i) => [k, i]));
+  for (const k of S.slots) if (!occ.has(k)) { const [x, y] = cellXY(k); hexPath(c, x, y, W / 2 - px); c.fillStyle = 'rgba(200,245,66,0.10)'; c.fill(); c.setLineDash([4 * px, 3 * px]); c.lineWidth = 1.2 * px; c.strokeStyle = 'rgba(200,245,66,0.6)'; c.stroke(); c.setLineDash([]); }
+  const dragP = LV.drag && LV.drag.type === 'photo' && LV.drag.moved ? LV.drag.p : null;
+  const placed = placedInOrder();
+  if (LV.mode === 'template') c.globalAlpha = 0.3;
+  // glows, photos, strokes
+  for (const p of placed) { if (p === dragP) continue; const [x, y] = cellXY(p.cell); drawBorder(c, x, y, W, groupOf(p).color, 'glow', vs * dpr); }
+  // connector curves sit underneath the photos, so they can never cover a face
+  for (const p of placed) { if (!p.lbl || p === dragP) continue; const g = curveGeom(p, labelInfo(p), occ); if (g) strokeCurve(c, g, W); }
+  for (const p of placed) {
+    if (p === dragP) continue; const [x, y] = cellXY(p.cell);
+    c.drawImage(thumb(p), x - W / 2, y - H / 2, W, H); drawBorder(c, x, y, W, groupOf(p).color, 'stroke');
+  }
+  for (const p of placed) { if (p.lbl) drawLabelText(c, labelInfo(p), p.lbl[0], p.lbl[1]); }
+  c.globalAlpha = 1;
+  // template preview
+  if (LV.mode === 'template') {
+    for (const k of previewSlots()) { const [x, y] = cellXY(k); hexPath(c, x, y, W / 2 - 2 * px); c.fillStyle = 'rgba(66,245,200,0.13)'; c.fill(); c.lineWidth = 1.5 * px; c.strokeStyle = 'rgba(66,245,200,0.55)'; c.stroke(); }
+    if (shapeEl) {
+      const cs = shapeCorners(); c.save(); c.setLineDash([6 * px, 4 * px]); c.lineWidth = 1.5 * px; c.strokeStyle = 'rgba(255,255,255,0.7)';
+      c.beginPath(); cs.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.closePath(); c.stroke(); c.restore();
+      c.fillStyle = '#ffffff'; c.strokeStyle = '#0e0e11'; c.lineWidth = 1.5 * px;
+      cs.forEach(q => { c.beginPath(); c.rect(q[0] - 7 * px, q[1] - 7 * px, 14 * px, 14 * px); c.fill(); c.stroke(); });
+      const g = shapeGeom(); c.beginPath(); c.arc(g.cx, g.cy, 5 * px, 0, 7); c.fill(); c.stroke();
+    }
+    if (!useImageShape()) S.tpl.strokes.forEach((st, i) => {
+      const col = STROKE_COLORS[i % STROKE_COLORS.length], a = [st.a[0] * w, st.a[1] * h], b = [st.b[0] * w, st.b[1] * h];
+      c.lineWidth = 3 * px; c.strokeStyle = col; c.globalAlpha = 0.85; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); c.globalAlpha = 1;
+      c.fillStyle = col; c.beginPath(); c.arc(a[0], a[1], 9 * px, 0, 7); c.fill();
+      c.lineWidth = 3 * px; c.beginPath(); c.arc(b[0], b[1], 8 * px, 0, 7); c.stroke();
+      const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; c.beginPath(); c.moveTo(m[0], m[1] - 9 * px); c.lineTo(m[0] + 9 * px, m[1]); c.lineTo(m[0], m[1] + 9 * px); c.lineTo(m[0] - 9 * px, m[1]); c.closePath(); c.fill();
+      c.font = `600 ${13 * px}px DM Mono, monospace`; c.fillStyle = '#000'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(i + 1), a[0], a[1] + 0.5 * px);
+    });
+  }
+  // order numbers
+  if (LV.mode === 'paint') {
+    c.font = `600 ${12 * px}px DM Mono, monospace`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    S.slots.forEach((k, i) => { const [x, y] = cellXY(k); c.fillStyle = 'rgba(0,0,0,0.6)'; c.beginPath(); c.arc(x, y + H * 0.3, 10 * px, 0, 7); c.fill(); c.fillStyle = '#c8f542'; c.fillText(String(i + 1), x, y + H * 0.3); });
+  }
+  // selection
+  if (sel && sel.cell) {
+    const [x, y] = cellXY(sel.cell); hexPath(c, x, y, W / 2 + 3 * px); c.lineWidth = 3 * px; c.strokeStyle = '#ffffff'; c.setLineDash([6 * px, 4 * px]); c.stroke(); c.setLineDash([]);
+    if (sel.lbl) { const info = labelInfo(sel); c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 1 * px; c.strokeRect(sel.lbl[0] - info.w / 2 - 4 * px, sel.lbl[1] - info.h / 2 - 4 * px, info.w + 8 * px, info.h + 8 * px); }
+  }
+  // hover target
+  if (LV.hover && (LV.drag?.type === 'photo' && LV.drag.moved || LV.drag?.type === 'drop')) {
+    const [x, y] = cellXY(LV.hover); hexPath(c, x, y, W / 2); c.lineWidth = 3 * px; c.strokeStyle = '#42f5c8'; c.stroke();
+  }
+  if (dragP) { const [x, y] = LV.drag.cur; c.globalAlpha = 0.85; c.drawImage(thumb(dragP), x - W / 2, y - H / 2, W, H); c.globalAlpha = 1; }
+}
+function docPt(e) { const r = LC.getBoundingClientRect(); return [(e.clientX - r.left) / LV.vs, (e.clientY - r.top) / LV.vs]; }
+function hitLabel(x, y) {
+  for (const p of [...placedInOrder()].reverse()) { if (!p.lbl) continue; const i = labelInfo(p); if (Math.abs(x - p.lbl[0]) <= i.w / 2 + 4 && Math.abs(y - p.lbl[1]) <= i.h / 2 + 4) return p; }
+  return null;
+}
+function hitPhoto(x, y) { const k = pixelToCell(x, y); const p = cellMap().get(k); if (!p) return null; const [cx, cy] = cellXY(k); return Math.hypot(x - cx, y - cy) <= S.doc.hexW / 2 ? p : null; }
+function hitHandle(x, y) {
+  const r = 14 / LV.vs, { w, h } = S.doc;
+  for (let i = S.tpl.strokes.length - 1; i >= 0; i--) {
+    const st = S.tpl.strokes[i], a = [st.a[0] * w, st.a[1] * h], b = [st.b[0] * w, st.b[1] * h], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (Math.hypot(x - a[0], y - a[1]) < r) return { si: i, which: 'a' };
+    if (Math.hypot(x - b[0], y - b[1]) < r) return { si: i, which: 'b' };
+    if (Math.hypot(x - m[0], y - m[1]) < r) return { si: i, which: 'm' };
+  }
+  return null;
+}
+function movePersonTo(p, k) {
+  const occ = cellMap(), other = occ.get(k), from = p.cell;
+  if (other === p) return;
+  const shiftLbl = (q, a, b) => { if (q.lbl && !q.lblAuto && a && b) { const [ax, ay] = cellXY(a), [bx, by] = cellXY(b); q.lbl = [q.lbl[0] + bx - ax, q.lbl[1] + by - ay]; } };
+  if (!S.slots.includes(k)) S.slots.push(k);
+  if (other) { other.cell = from; shiftLbl(other, k, from); if (!from) { other.lbl = null; other.lblAuto = true; } }
+  shiftLbl(p, from, k); p.cell = k; if (!from) { p.lbl = null; p.lblAuto = true; }
+  autoPlaceLabels(false);
+}
+LC.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  const [x, y] = docPt(e); LC.setPointerCapture(e.pointerId);
+  if (LV.mode === 'template') {
+    const hnd = useImageShape() ? null : hitHandle(x, y); if (hnd) { LV.drag = { type: 'handle', ...hnd, last: [x, y] }; return; }
+    if (shapeEl) {
+      const r = 14 / LV.vs, g = shapeGeom();
+      if (shapeCorners().some(q => Math.hypot(x - q[0], y - q[1]) < r)) { LV.drag = { type: 'shapeScale', d0: Math.hypot(x - g.cx, y - g.cy), size0: S.shape.size }; return; }
+      const cs = Math.cos(-g.rot), sn = Math.sin(-g.rot), lx = (x - g.cx) * cs - (y - g.cy) * sn, ly = (x - g.cx) * sn + (y - g.cy) * cs;
+      if (Math.abs(lx) <= g.dw / 2 && Math.abs(ly) <= g.dh / 2) { LV.drag = { type: 'shapeMove', last: [x, y] }; LC.style.cursor = 'move'; return; }
+    }
+    return;
+  }
+  if (LV.mode === 'paint') {
+    const k = pixelToCell(x, y), occ = cellMap(), isSlot = S.slots.includes(k);
+    if (occ.has(k)) { sel = occ.get(k); syncSel(); drawLayout(); return; }
+    LV.drag = { type: 'paint', add: !isSlot, seen: new Set() }; paintCell(k); return;
+  }
+  const lp = hitLabel(x, y);
+  if (lp) { LV.drag = { type: 'label', p: lp, dx: x - lp.lbl[0], dy: y - lp.lbl[1] }; sel = lp; syncSel(); drawLayout(); return; }
+  const pp = hitPhoto(x, y);
+  if (pp) { LV.drag = { type: 'photo', p: pp, start: [x, y], cur: [x, y], moved: false }; sel = pp; syncSel(); drawLayout(); return; }
+  sel = null; syncSel(); drawLayout();
+});
+function paintCell(k) {
+  const d = LV.drag; if (!d || d.seen.has(k)) return; d.seen.add(k);
+  if (!inDoc(k, S.doc.hexW * 0.2)) return;
+  const occ = cellMap();
+  if (d.add) { if (!S.slots.includes(k) && !occ.has(k)) S.slots.push(k); }
+  else if (!occ.has(k)) S.slots = S.slots.filter(s => s !== k);
+  drawLayout(); updateCount();
+}
+LC.addEventListener('pointermove', e => {
+  const d = LV.drag; if (!d) return; const [x, y] = docPt(e);
+  if (d.type === 'paint') paintCell(pixelToCell(x, y));
+  else if (d.type === 'shapeMove') {
+    S.shape.cx += (x - d.last[0]) / S.doc.w; S.shape.cy += (y - d.last[1]) / S.doc.h; d.last = [x, y]; drawLayout(); updateCount();
+  } else if (d.type === 'shapeScale') {
+    const g = shapeGeom(); S.shape.size = clamp(d.size0 * Math.hypot(x - g.cx, y - g.cy) / Math.max(1, d.d0), 0.03, 4);
+    S.shape.autoSize = false; syncShapeUI(); drawLayout(); updateCount();
+  } else if (d.type === 'handle') {
+    const st = S.tpl.strokes[d.si], { w, h } = S.doc, dx = (x - d.last[0]) / w, dy = (y - d.last[1]) / h; d.last = [x, y];
+    if (d.which !== 'b') { st.a[0] += dx; st.a[1] += dy; } if (d.which !== 'a') { st.b[0] += dx; st.b[1] += dy; }
+    drawLayout(); updateCount();
+  } else if (d.type === 'label') {
+    let nx = x - d.dx, ny = y - d.dy;
+    if (!e.altKey) { const k = pixelToCell(nx, ny); [nx, ny] = cellXY(k); }
+    d.p.lbl = [nx, ny]; d.p.lblAuto = false; drawLayout();
+  } else if (d.type === 'photo') {
+    d.cur = [x, y]; if (Math.hypot(x - d.start[0], y - d.start[1]) > S.doc.hexW * 0.15) d.moved = true;
+    LV.hover = pixelToCell(x, y); drawLayout();
+  }
+});
+LC.addEventListener('pointerup', e => {
+  const d = LV.drag; LV.drag = null; if (!d) return;
+  if (d.type === 'photo' && d.moved) { const k = pixelToCell(...d.cur); if (inDoc(k, S.doc.hexW * 0.3)) movePersonTo(d.p, k); LV.hover = null; }
+  if (d.type === 'paint' || d.type === 'photo' || d.type === 'label') { autoPlaceLabels(false); }
+  if (d.type === 'handle' || d.type === 'shapeMove' || d.type === 'shapeScale') { LC.style.cursor = 'crosshair'; updateCount(); }
+  afterLayoutChange();
+});
+LC.addEventListener('wheel', e => {
+  if (LV.mode !== 'template' || !shapeEl) return;
+  e.preventDefault(); S.shape.size = clamp(S.shape.size * Math.exp(-e.deltaY * 0.001), 0.03, 4); S.shape.autoSize = false;
+  syncShapeUI(); drawLayout(); updateCount(); touch();
+}, { passive: false });
+LC.addEventListener('dblclick', e => { if (LV.mode !== 'arrange') return; const [x, y] = docPt(e); const p = hitPhoto(x, y); if (p) { cur = S.people.indexOf(p); showTab('crop'); } });
+LC.addEventListener('dragover', e => { e.preventDefault(); const [x, y] = docPt(e); LV.hover = pixelToCell(x, y); LV.drag = LV.drag || { type: 'drop' }; drawLayout(); });
+LC.addEventListener('dragleave', () => { if (LV.drag?.type === 'drop') LV.drag = null; LV.hover = null; drawLayout(); });
+LC.addEventListener('drop', e => {
+  e.preventDefault(); const id = +e.dataTransfer.getData('text/plain'); const p = S.people.find(q => q.id === id); LV.drag = null; LV.hover = null;
+  if (!p) return drawLayout(); const [x, y] = docPt(e); const k = pixelToCell(x, y);
+  const other = cellMap().get(k); if (other) { other.cell = null; other.lbl = null; other.lblAuto = true; }
+  if (!S.slots.includes(k)) S.slots.push(k);
+  p.cell = k; p.lbl = null; p.lblAuto = true; sel = p; autoPlaceLabels(false); afterLayoutChange();
+});
+document.addEventListener('keydown', e => {
+  if (activeTab !== 'layout' || !sel || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
+  if (e.key === 'Delete' || e.key === 'Backspace') { sel.cell = null; sel.lbl = null; sel = null; e.preventDefault(); afterLayoutChange(); }
+});
+function buildStrokeList() {
+  const L = $('strokeList'); L.innerHTML = '';
+  S.tpl.strokes.forEach((st, i) => {
+    const d = document.createElement('div'); d.className = 'stroke-item';
+    d.innerHTML = `<span class="sw" style="background:${STROKE_COLORS[i % STROKE_COLORS.length]}"></span><span class="t">Stroke ${i + 1}</span>
+      <button class="small ghost" title="Fill earlier">↑</button><button class="small ghost" title="Fill later">↓</button><button class="small ghost" title="Reverse direction">⇄</button><button class="small ghost" title="Delete">✕</button>`;
+    const [up, dn, rv, del] = d.querySelectorAll('button'); const arr = S.tpl.strokes;
+    up.onclick = () => { if (i > 0) { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; refreshLayout(); touch(); } };
+    dn.onclick = () => { if (i < arr.length - 1) { [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; refreshLayout(); touch(); } };
+    rv.onclick = () => { [st.a, st.b] = [st.b, st.a]; refreshLayout(); touch(); };
+    del.onclick = () => { arr.splice(i, 1); refreshLayout(); touch(); };
+    L.appendChild(d);
+  });
+}
+function buildUnplaced() {
+  const L = $('unplacedList'); L.innerHTML = ''; const un = S.people.filter(p => !p.cell);
+  $('unplacedN').textContent = un.length ? `(${un.length})` : '';
+  if (!un.length) { L.innerHTML = '<p class="hint">Everyone is placed. 🎉</p>'; return; }
+  un.forEach(p => {
+    const d = document.createElement('div'); d.className = 'uitem'; d.draggable = true;
+    d.innerHTML = `<canvas width="68" height="60" data-pid="${p.id}"></canvas><span></span>`; d.querySelector('span').textContent = p.name;
+    d.ondragstart = e => { e.dataTransfer.setData('text/plain', String(p.id)); e.dataTransfer.effectAllowed = 'move'; };
+    paintThumb(d.querySelector('canvas'), p); L.appendChild(d);
+  });
+}
+function syncSel() {
+  const has = !!(sel && S.people.includes(sel));
+  $('selEmpty').style.display = has ? 'none' : 'block'; $('selBody').style.display = has ? 'block' : 'none';
+  if (!has) return;
+  $('selName').textContent = sel.name; paintThumb($('selThumb'), sel);
+  if (document.activeElement !== $('selLines')) { $('selLines').value = sel.lines || ''; $('selLines').placeholder = autoLines(sel.name) + '\n(automatic)'; }
+  const g = sel.cell && sel.lbl ? curveGeom(sel, labelInfo(sel)) : null;
+  const b = sel.bend != null ? sel.bend : (g ? g.b : S.label.curveBend);
+  $('selBend').value = b; $('selBendVal').textContent = sel.bend == null ? 'auto' : b.toFixed(2);
+}
+$('selLines').oninput = () => { if (sel) { sel.lines = $('selLines').value || null; drawLayout(); touch(); } };
+$('selLinesAuto').onclick = () => { if (sel) { sel.lines = null; syncSel(); drawLayout(); touch(); } };
+$('selBend').oninput = () => { if (sel) { sel.bend = +$('selBend').value; $('selBendVal').textContent = sel.bend.toFixed(2); drawLayout(); touch(); } };
+$('selBendAuto').onclick = () => { if (sel) { sel.bend = null; syncSel(); drawLayout(); touch(); } };
+$('selFlip').onclick = () => {
+  if (!sel || !sel.lbl) return; const g = curveGeom(sel, labelInfo(sel));
+  sel.bend = -(g ? g.b : (sel.bend ?? S.label.curveBend)); syncSel(); drawLayout(); touch();
+};
+$('selLblAuto').onclick = () => { if (sel) { sel.lblAuto = true; sel.lbl = null; autoPlaceLabels(false); drawLayout(); touch(); } };
+$('selCrop').onclick = () => { if (sel) { cur = S.people.indexOf(sel); showTab('crop'); } };
+$('selRemove').onclick = () => { if (sel) { sel.cell = null; sel.lbl = null; sel = null; afterLayoutChange(); } };
+document.querySelectorAll('#modes button').forEach(b => b.onclick = () => {
+  LV.mode = b.dataset.mode; document.querySelectorAll('#modes button').forEach(x => x.classList.toggle('on', x === b));
+  $('modeHint').textContent = MODE_HINTS[LV.mode]; LC.style.cursor = LV.mode === 'arrange' ? 'default' : 'crosshair'; refreshLayout();
+});
+$('applyTplBtn').onclick = () => {
+  if (S.people.some(p => p.cell) && !confirm('Rebuild all slots from the shape and re-fill them in list order? Manual swaps and name positions will be reset.')) return;
+  applyTemplateAndFill();
+};
+$('fillEmptyBtn').onclick = fillEmptySlots;
+$('relabelBtn').onclick = () => { autoPlaceLabels(true); S.people.forEach(p => p.bend = null); afterLayoutChange(); };
+$('clearLayoutBtn').onclick = () => { if (!confirm('Remove all slots and placements?')) return; S.slots = []; S.people.forEach(p => { p.cell = null; p.lbl = null; }); sel = null; afterLayoutChange(); };
+$('zoomSel').onchange = () => { LV.zoom = +$('zoomSel').value; refreshLayout(); };
+$('alefBtn').onclick = () => { S.tpl.strokes = alefStrokes(); refreshLayout(); touch(); };
+$('addStrokeBtn').onclick = () => { S.tpl.strokes.push({ a: [0.45, 0.35], b: [0.55, 0.65] }); if (LV.mode !== 'template') document.querySelector('#modes [data-mode=template]').click(); else refreshLayout(); touch(); };
+window.addEventListener('resize', () => { if (activeTab === 'layout') { sizeLayoutCanvas(); drawLayout(); } if (activeTab === 'export') drawPreview(); });
+
+/* ------------------------------ settings UI ------------------------------ */
+function syncSettingsUI() {
+  const L = S.label;
+  $('docW').value = S.doc.w; $('docH').value = S.doc.h; $('hexW').value = S.doc.hexW; $('gap').value = S.doc.gap; $('bgColor').value = S.doc.bg; $('showGrid').checked = S.doc.showGrid; $('gridColor').value = S.doc.gridColor;
+  bindRange('gridOpacity', () => S.doc.gridOpacity, v => S.doc.gridOpacity = v, v => Math.round(v * 100) + '%', drawLayout);
+  bindRange('gridWidth', () => S.doc.gridWidth, v => S.doc.gridWidth = v, v => (+v).toFixed(2) + 'px', drawLayout);
+  $('fontPreset').value = L.preset; $('fontFamily').value = L.family; $('fontPS').value = L.ps; $('lblColor').value = L.color; $('curveColor').value = L.curveColor; $('curveTaper').checked = L.taper;
+  $('lockDefault').checked = !!S.frame.lockDefault;
+  syncShapeUI(); syncIncludeUI();
+  $('phBg').value = S.ph.bg; $('phFg').value = S.ph.fg;
+  const pct = v => Math.round(v * 100) + '%', f2 = v => (+v).toFixed(2);
+  bindRange('faceSize', () => S.frame.faceSize, v => S.frame.faceSize = v, pct, reframeAuto);
+  bindRange('faceY', () => S.frame.faceY, v => S.frame.faceY = v, v => (v > 0 ? '+' : '') + Math.round(v * 100), reframeAuto);
+  bindRange('tplWidth', () => S.tpl.width, v => { S.tpl.width = v; S.tpl.autoWidth = false; $('tplAuto').checked = false; }, f2, () => { drawLayout(); updateCount(); });
+  $('tplAuto').checked = S.tpl.autoWidth !== false;
+  bindRange('lblSize', () => L.size, v => { L.size = v; linesCache.clear(); }, pct, () => { autoPlaceLabels(false); drawLayout(); });
+  bindRange('lblLead', () => L.lineH, v => L.lineH = v, f2, drawLayout);
+  bindRange('curveW', () => L.curveW, v => L.curveW = v, pct, drawLayout);
+  bindRange('curveBend', () => L.curveBend, v => L.curveBend = v, f2, drawLayout);
+  bindRange('bWidth', () => S.border.width, v => S.border.width = v, v => (v * S.doc.hexW).toFixed(1) + 'px', drawLayout);
+  bindRange('bGlow', () => S.border.glow, v => S.border.glow = v, v => Math.round(v * S.doc.hexW) + 'px', drawLayout);
+  bindRange('bGlowOp', () => S.border.glowOpacity, v => S.border.glowOpacity = v, pct, drawLayout);
+}
+function docChanged() {
+  S.doc.w = clamp(+$('docW').value || S.doc.w, 500, 20000); S.doc.h = clamp(+$('docH').value || S.doc.h, 500, 20000);
+  S.doc.hexW = clamp(+$('hexW').value || S.doc.hexW, 20, 2000); S.doc.gap = clamp(+$('gap').value || 0, 0, 200);
+  linesCache.clear(); reflowKeepOrder();
+}
+['docW', 'docH', 'hexW', 'gap'].forEach(id => $(id).onchange = docChanged);
+document.querySelectorAll('#srcModes button').forEach(b => b.onclick = () => {
+  if (b.dataset.src === 'image' && !shapeEl) { $('shapeImgInput').click(); return; }
+  S.shape.source = b.dataset.src; syncShapeUI(); refreshLayout(); touch();
+});
+$('shapeImgBtn').onclick = () => $('shapeImgInput').click();
+$('shapeImgInput').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) loadShapeFile(f); };
+$('shapeImgClear').onclick = () => { S.shape.src = null; shapeEl = null; S.shape.source = 'strokes'; syncShapeUI(); refreshLayout(); touch(); };
+const shapeRange = (id, key, fmt, extra) => { $(id).oninput = () => { S.shape[key] = +$(id).value; $(id + 'Val').textContent = fmt(+$(id).value); extra && extra(); drawLayout(); updateCount(); touch(); }; };
+shapeRange('shSize', 'size', v => Math.round(v * 100) + '%', () => { S.shape.autoSize = false; $('shAuto').checked = false; });
+shapeRange('shRot', 'rot', v => Math.round(v) + '°');
+shapeRange('shOpacity', 'opacity', v => Math.round(v * 100) + '%');
+shapeRange('shCover', 'cover', v => Math.round(v * 100) + '%');
+$('shOrder').onchange = () => { S.shape.order = $('shOrder').value; drawLayout(); touch(); };
+const shapeChk = (id, key) => { $(id).onchange = () => { S.shape[key] = $(id).checked; drawLayout(); updateCount(); touch(); }; };
+shapeChk('shAuto', 'autoSize'); shapeChk('shInvert', 'invert'); shapeChk('shTint', 'tint'); shapeChk('shShow', 'show'); shapeChk('shExport', 'export');
+$('shExport').addEventListener('change', () => syncIncludeUI());
+$('shTintColor').oninput = () => { S.shape.tintColor = $('shTintColor').value; drawLayout(); touch(); };
+$('tplAuto').onchange = () => { S.tpl.autoWidth = $('tplAuto').checked; touch(); };
+$('bgColor').oninput = () => { S.doc.bg = $('bgColor').value; drawLayout(); touch(); };
+$('showGrid').onchange = () => { S.doc.showGrid = $('showGrid').checked; drawLayout(); touch(); };
+$('gridColor').oninput = () => { S.doc.gridColor = $('gridColor').value; drawLayout(); touch(); };
+$('bgImgBtn').onclick = () => $('bgImgInput').click();
+$('bgImgInput').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const im = await loadImageFile(f); bgImg = im; drawLayout(); toast('Background image set (not saved in the project file — reload it next time).'); } catch (er) { toast('Could not read that image.', true); } e.target.value = ''; };
+$('bgImgClear').onclick = () => { bgImg = null; drawLayout(); };
+$('fontPreset').onchange = () => {
+  const k = $('fontPreset').value; S.label.preset = k;
+  if (FONT_PRESETS[k]) { S.label.family = FONT_PRESETS[k].family; S.label.ps = FONT_PRESETS[k].ps; }
+  $('fontFamily').value = S.label.family; $('fontPS').value = S.label.ps; fontsChanged();
+};
+$('fontFamily').onchange = () => { S.label.family = $('fontFamily').value || 'sans-serif'; S.label.preset = 'custom'; $('fontPreset').value = 'custom'; fontsChanged(); };
+$('fontPS').onchange = () => { S.label.ps = $('fontPS').value.trim(); touch(); };
+async function fontsChanged() { linesCache.clear(); await ensureFonts(); autoPlaceLabels(false); drawLayout(); buildPeopleTable(); touch(); }
+async function ensureFonts() { try { await document.fonts.load(fontCss(40), 'AaBb'); await document.fonts.ready; } catch (e) { /* ignore */ } }
+$('lblColor').oninput = () => { S.label.color = $('lblColor').value; drawLayout(); touch(); };
+$('curveColor').oninput = () => { S.label.curveColor = $('curveColor').value; drawLayout(); touch(); };
+$('curveTaper').onchange = () => { S.label.taper = $('curveTaper').checked; drawLayout(); touch(); };
+$('phBg').oninput = () => { S.ph.bg = $('phBg').value; S.people.forEach(p => { if (p.ph) invalidate(p); }); };
+$('phFg').oninput = () => { S.ph.fg = $('phFg').value; S.people.forEach(p => { if (p.ph) invalidate(p); }); };
+$('phBg').onchange = $('phFg').onchange = () => buildPeopleTable();
+
+/* ------------------------------ export ------------------------------ */
+function buildDocument(o) {
+  const { w, h, hexW: W } = S.doc, H = W * HEX_H;
+  const comp = mk(w, h), cc = comp.getContext('2d'); const children = [];
+  if (o.bg) { const bgc = mk(w, h); drawBackground(bgc.getContext('2d'), w, h); cc.drawImage(bgc, 0, 0); children.push({ name: 'Background', canvas: bgc, left: 0, top: 0 }); }
+  if (shapeEl && o.shape) {
+    const sc = mk(w, h); drawShapeImg(sc.getContext('2d'), shapeDisplay(), 1);
+    cc.save(); cc.globalAlpha = S.shape.opacity; cc.drawImage(sc, 0, 0); cc.restore();
+    children.push({ name: 'Shape image', canvas: sc, left: 0, top: 0, opacity: S.shape.opacity });
+  }
+  if (o.gridShow) {                                   // visible grid in your colour / opacity
+    const g = mk(w, h); drawGrid(g.getContext('2d'), S.doc.gridWidth, S.doc.gridColor);
+    cc.save(); cc.globalAlpha = S.doc.gridOpacity; cc.drawImage(g, 0, 0); cc.restore();
+    children.push({ name: 'Hex grid', canvas: g, left: 0, top: 0, opacity: S.doc.gridOpacity });
+  } else if (o.grid) { const g = mk(w, h); drawGrid(g.getContext('2d'), Math.max(1, W / 120), 'rgba(255,255,255,0.22)'); children.push({ name: 'Hex grid (guide)', hidden: true, canvas: g, left: 0, top: 0 }); }
+  const placed = placedInOrder(), occ = cellMap();
+  const curves = { name: 'Connector lines', opened: false, children: [] };   // below every photo
+  for (const p of placed) {
+    if (!o.lines || !p.lbl) continue; const g = curveGeom(p, labelInfo(p), occ); if (!g) continue;
+    const pad = S.label.curveW * W * 2 + 4, xs = [g.x0, g.mx, g.x1], ys = [g.y0, g.my, g.y1];
+    const l = Math.floor(Math.min(...xs) - pad), t = Math.floor(Math.min(...ys) - pad), cw = Math.ceil(Math.max(...xs) + pad) - l, ch = Math.ceil(Math.max(...ys) + pad) - t;
+    const cvc = mk(cw, ch), cx2 = cvc.getContext('2d'); cx2.translate(-l, -t); strokeCurve(cx2, g, W);
+    cc.drawImage(cvc, l, t); curves.children.push({ name: p.name, canvas: cvc, left: l, top: t });
+  }
+  if (curves.children.length) children.push(curves);
+  for (const grp of S.groups) {
+    const ps = placed.filter(p => p.group === grp.id); if (!ps.length) continue;
+    const folder = { name: grp.name, opened: true, children: [] }, col = hexToRgb(grp.color);
+    const bw = Math.max(1, Math.round(S.border.width * W)), gl = Math.round(S.border.glow * W);
+    const bwOn = o.border && S.border.width > 0, glOn = o.glow && gl > 0 && S.border.glowOpacity > 0;
+    for (const p of ps) {
+      const [cx, cy] = cellXY(p.cell), info = labelInfo(p), kids = [];
+      // glow (composite + optional baked layer)
+      if (glOn) {
+        const m = gl * 2, gc = mk(W + 2 * m, H + 2 * m); drawBorder(gc.getContext('2d'), gc.width / 2, gc.height / 2, W, grp.color, 'glow');
+        const gctx = gc.getContext('2d'); gctx.globalCompositeOperation = 'destination-out'; hexPath(gctx, gc.width / 2, gc.height / 2, W / 2); gctx.fill();
+        cc.drawImage(gc, cx - gc.width / 2, cy - gc.height / 2);
+        if (!o.fx && o.editable) kids.push({ name: 'Glow', canvas: gc, left: Math.round(cx - gc.width / 2), top: Math.round(cy - gc.height / 2), blendMode: 'normal' });
+      }
+      // photo
+      // lighter files: glow + photo + border baked into ONE plain layer
+      const bake = !o.fx && !o.editable, bm = bake ? Math.ceil(Math.max(glOn ? gl * 2 : 0, bwOn ? bw + 2 : 0)) : 0;
+      const m = o.editable ? Math.round(W * 0.3) : 2 + bm;
+      const left = Math.floor(cx - W / 2 - m), top = Math.floor(cy - H / 2 - m);
+      const pw = Math.ceil(cx + W / 2 + m) - left, ph = Math.ceil(cy + H / 2 + m) - top;
+      const pc = mk(pw, ph);
+      const pctx = pc.getContext('2d');
+      if (bake && glOn) {
+        drawBorder(pctx, cx - left, cy - top, W, grp.color, 'glow');
+        pctx.save(); pctx.globalCompositeOperation = 'destination-out'; hexPath(pctx, cx - left, cy - top, W / 2); pctx.fill(); pctx.restore();
+      }
+      drawPersonInto(pctx, p, cx - left, cy - top, W, o.editable ? { clip: false, region: { x: 0, y: 0, w: pw, h: ph } } : {});
+      if (bake && bwOn) drawBorder(pctx, cx - left, cy - top, W, grp.color, 'stroke');
+      cc.save(); hexPath(cc, cx, cy, W / 2); cc.clip(); cc.drawImage(pc, left, top); cc.restore();
+      const photo = { name: 'Photo', canvas: pc, left, top };
+      if (o.editable) photo.vectorMask = { paths: [{ open: false, fillRule: 'non-zero', knots: hexPts(cx, cy, W / 2).map(([x, y]) => ({ linked: false, points: [x, y, x, y, x, y] })) }] };
+      if (o.fx && (bwOn || glOn)) {
+        photo.effects = {};
+        if (bwOn) photo.effects.stroke = [{ present: true, showInDialog: true, enabled: true, size: { units: 'Pixels', value: bw }, position: 'center', fillType: 'color', blendMode: 'normal', opacity: 1, color: col }];
+        if (glOn) photo.effects.outerGlow = { present: true, showInDialog: true, enabled: true, size: { units: 'Pixels', value: gl }, color: col, blendMode: 'screen', opacity: S.border.glowOpacity, technique: 'softer', choke: { units: 'Pixels', value: 0 }, range: 0.5, noise: 0, jitter: 0, antialiased: true };
+      }
+      kids.push(photo);
+      if (bwOn) {
+        const sm = bw + 2, sc = mk(W + 2 * sm, H + 2 * sm); drawBorder(sc.getContext('2d'), sc.width / 2, sc.height / 2, W, grp.color, 'stroke');
+        cc.drawImage(sc, cx - sc.width / 2, cy - sc.height / 2);
+        if (!o.fx && o.editable) kids.push({ name: 'Border', canvas: sc, left: Math.round(cx - sc.width / 2), top: Math.round(cy - sc.height / 2) });
+      }
+      // name
+      if (!o.names) { folder.children.push({ name: p.name, opened: false, children: kids }); continue; }
+      const pad = Math.ceil(info.fs * 0.5), tl = Math.floor(p.lbl[0] - info.w / 2 - pad), tt = Math.floor(p.lbl[1] - info.h / 2 - pad);
+      const tc = mk(info.w + 2 * pad + 2, info.h + 2 * pad + 2), tctx = tc.getContext('2d');
+      const b0 = drawLabelText(tctx, info, p.lbl[0] - tl, p.lbl[1] - tt) + tt;
+      cc.drawImage(tc, tl, tt);
+      const nameLayer = { name: info.lines.join(' '), canvas: tc, left: tl, top: tt };
+      if (o.text) nameLayer.text = { text: info.lines.join('\n'), transform: [1, 0, 0, 1, p.lbl[0], b0], antiAlias: 'smooth',
+        style: { font: { name: S.label.ps || 'ArialMT' }, fontSize: info.fs, fillColor: hexToRgb(S.label.color), autoLeading: false, leading: info.lead, tracking: 0 },
+        paragraphStyle: { justification: 'center' } };
+      kids.push(nameLayer);
+      folder.children.push({ name: p.name, opened: false, children: kids });
+    }
+    children.push(folder);
+  }
+  return { comp, children };
+}
+async function exportPSD() {
+  if (!S.people.some(p => p.cell)) return toast('Nothing placed yet — build the layout first.', true);
+  const btn = $('psdBtn'); btn.disabled = true;
+  try {
+    toast('Loading PSD writer…', false, 0); await loadScript(LIB.agpsd); await ensureFonts();
+    toast('Building layers…', false, 0); await sleep(30);
+    const o = { ...includeOpts(), grid: $('xGrid').checked, editable: $('xEditable').checked, text: $('xText').checked, fx: $('xFx').checked };
+    const { comp, children } = buildDocument(o);
+    const psd = { width: S.doc.w, height: S.doc.h, canvas: comp, children,
+      imageResources: { resolutionInfo: { horizontalResolution: 72, horizontalResolutionUnit: 'PPI', widthUnit: 'Inches', verticalResolution: 72, verticalResolutionUnit: 'PPI', heightUnit: 'Inches' } } };
+    toast('Writing PSD…', false, 0); await sleep(30);
+    // Only Photoshop needs the "redraw text" flag; other editors would re-typeset every name on open.
+    const buf = agPsd.writePsd(psd, { generateThumbnail: true, invalidateTextLayers: o.text && $('xPreset').value !== 'light', noBackground: !o.bg });
+    download(new Blob([buf], { type: 'image/vnd.adobe.photoshop' }), 'hex-collage.psd');
+    toast(`PSD ready (${(buf.byteLength / 1048576).toFixed(1)} MB).` + (o.text && $('xPreset').value !== 'light' ? ' In Photoshop choose “Update” when asked about text layers.' : ''), false, 8000);
+  } catch (e) { console.error(e); toast('PSD export failed: ' + e.message, true, 8000); }
+  finally { btn.disabled = false; }
+}
+async function exportFlat() {
+  if (!S.people.some(p => p.cell)) return toast('Nothing placed yet — build the layout first.', true);
+  await ensureFonts(); const { comp } = buildDocument({ ...includeOpts(), grid: false, editable: false, text: false, fx: false });
+  comp.toBlob(b => download(b, 'hex-collage.png'), 'image/png');
+}
+async function exportZip() {
+  const which = $('outWhich').value, size = +$('outSize').value;
+  const list = S.people.filter(p => which === 'all' || (which === 'approved' ? p.reviewed : p.cell));
+  if (!list.length) return toast('No photos match that choice.', true);
+  try {
+    toast('Loading zip library…', false, 0); await loadScript(LIB.jszip);
+    const zip = new JSZip(), used = new Set(); let i = 0;
+    for (const p of list) {
+      let base = safeFile(p.name) + '_hex', n = base, k = 2; while (used.has(n)) n = `${base} ${k++}`; used.add(n);
+      const blob = await new Promise(r => renderHex(p, size).toBlob(r, 'image/png')); zip.file(n + '.png', blob);
+      if (++i % 5 === 0) { toast(`Rendering ${i}/${list.length}…`, false, 0); await nextFrame(); }
+    }
+    toast('Compressing…', false, 0);
+    download(await zip.generateAsync({ type: 'blob' }), 'hex-photos.zip'); toast(`Zip with ${list.length} hexes downloaded.`);
+  } catch (e) { toast('Zip export failed: ' + e.message, true, 8000); }
+}
+/* ---- export preview ---- */
+// Same drawing order as the export, but using the cached photo thumbnails so it is instant.
+function drawComposite(c, vs, dpr, o) {
+  const { w, h, hexW: W } = S.doc, H = W * HEX_H;
+  if (o.bg) drawBackground(c, w, h);
+  if (shapeEl && o.shape) drawShapeImg(c, shapeDisplay(), S.shape.opacity);
+  if (o.gridShow) drawGrid(c, Math.max(S.doc.gridWidth, 0.5 / vs), rgba(S.doc.gridColor, S.doc.gridOpacity));
+  const placed = placedInOrder(), occ = cellMap();
+  if (o.lines) for (const p of placed) { if (!p.lbl) continue; const g = curveGeom(p, labelInfo(p), occ); if (g) strokeCurve(c, g, W); }
+  for (const grp of S.groups) for (const p of placed) {
+    if (p.group !== grp.id) continue; const [x, y] = cellXY(p.cell);
+    if (o.glow) {
+      c.save(); drawBorder(c, x, y, W, grp.color, 'glow', vs * dpr); c.restore();
+    }
+    c.drawImage(thumb(p), x - W / 2, y - H / 2, W, H);
+    if (o.border) drawBorder(c, x, y, W, grp.color, 'stroke');
+  }
+  if (o.names) for (const p of placed) if (p.lbl) drawLabelText(c, labelInfo(p), p.lbl[0], p.lbl[1]);
+}
+let previewRaf = 0;
+function drawPreview() {
+  if (activeTab !== 'export') return;
+  cancelAnimationFrame(previewRaf);
+  previewRaf = requestAnimationFrame(async () => {
+    await ensureFonts();
+    const cv = $('previewCanvas'), { w, h } = S.doc, dpr = window.devicePixelRatio || 1;
+    const cssW = Math.max(200, $('previewBox').clientWidth), vs = cssW / w;
+    cv.width = Math.round(cssW * dpr); cv.height = Math.round(h * vs * dpr); cv.style.height = Math.round(h * vs) + 'px';
+    const c = cv.getContext('2d'); c.setTransform(dpr * vs, 0, 0, dpr * vs, 0, 0); c.clearRect(0, 0, w, h);
+    const o = includeOpts(), placed = S.people.filter(p => p.cell).length;
+    if (placed) drawComposite(c, vs, dpr, o);
+    else { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#77778f'; c.font = '14px DM Mono, monospace'; c.textAlign = 'center'; c.fillText('Nothing placed yet — build the layout first.', cssW / 2, h * vs / 2); }
+    $('previewInfo').textContent = `${w} × ${h} px · ${placed} photos` + (o.bg ? '' : ' · transparent background');
+  });
+}
+async function openFullView() {
+  if (!S.people.some(p => p.cell)) return toast('Nothing placed yet — build the layout first.', true);
+  toast('Rendering full size…', false, 0); await ensureFonts(); await sleep(30);
+  const { comp } = buildDocument({ ...includeOpts(), grid: false, editable: false, text: false, fx: false });
+  comp.toBlob(b => {
+    const img = $('fullImg'); if (img.src) URL.revokeObjectURL(img.src);
+    img.src = URL.createObjectURL(b); $('fullView').classList.add('visible'); $('toast').className = '';
+  }, 'image/png');
+}
+$('fullViewBtn').onclick = openFullView;
+$('fullView').onclick = () => $('fullView').classList.remove('visible');
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('fullView').classList.remove('visible'); });
+function includeOpts() { return { gridShow: S.out.grid, bg: S.out.bg, shape: !!S.shape.export, border: S.out.border, glow: S.out.glow, lines: S.out.lines, names: S.out.names }; }
+function syncIncludeUI() {
+  $('xBg').checked = S.out.bg; $('xShape').checked = !!S.shape.export; $('xShape').disabled = !shapeEl;
+  $('xGridShow').checked = S.out.grid; $('xBorder').checked = S.out.border; $('xGlow').checked = S.out.glow; $('xLines').checked = S.out.lines; $('xNames').checked = S.out.names;
+}
+[['xBg', 'bg'], ['xGridShow', 'grid'], ['xBorder', 'border'], ['xGlow', 'glow'], ['xLines', 'lines'], ['xNames', 'names']].forEach(([id, k]) => $(id).onchange = () => { S.out[k] = $(id).checked; touch(); drawPreview(); });
+$('xShape').onchange = () => { S.shape.export = $('xShape').checked; $('shExport').checked = S.shape.export; touch(); drawPreview(); };
+const PRESETS = {
+  ps:    { opts: { xEditable: true,  xText: true,  xFx: true  }, hint: 'Live layer styles, vector hex masks and editable text. Best in Photoshop; browser editors may be slow to open it.' },
+  light: { opts: { xEditable: false, xText: true,  xFx: false }, hint: 'Borders and glow are drawn into each photo and photos are pre-cut to the hexagon. Names stay editable text.' },
+  flat:  { opts: { xEditable: false, xText: false, xFx: false }, hint: 'Every layer is a plain image (one photo layer, one name layer, one line per person). Opens quickly anywhere; names are not editable text.' },
+};
+function applyPreset(k) {
+  const pr = PRESETS[k]; $('xPreset').value = k;
+  if (pr) Object.entries(pr.opts).forEach(([id, v]) => $(id).checked = v);
+  $('xPresetHint').textContent = pr ? pr.hint : 'Your own combination of the options below.';
+  try { localStorage.setItem('hexCollagePreset', k); } catch (e) {}
+}
+$('xPreset').onchange = () => applyPreset($('xPreset').value);
+['xEditable', 'xText', 'xFx'].forEach(id => $(id).addEventListener('change', () => {
+  const m = Object.keys(PRESETS).find(k => Object.entries(PRESETS[k].opts).every(([i, v]) => $(i).checked === v));
+  applyPreset(m || 'custom');
+}));
+try { applyPreset(localStorage.getItem('hexCollagePreset') || 'ps'); } catch (e) { applyPreset('ps'); }
+$('psdBtn').onclick = exportPSD;
+$('flatBtn').onclick = exportFlat;
+$('zipBtn').onclick = exportZip;
+function saveProject() { download(new Blob([JSON.stringify(projectData(), null, 1)], { type: 'application/json' }), 'hex-collage-project.json'); }
+$('saveProjBtn').onclick = saveProject; $('saveProj2').onclick = saveProject;
+$('loadProjBtn').onclick = () => $('projInput').click();
+$('projInput').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const r = applyProject(JSON.parse(await f.text()));
+    toast(r.missing ? `Project loaded. ${r.matched} photo(s) matched; load the other ${r.missing} photo(s) and they'll pick up their settings.` : `Project loaded — all ${r.matched} photos matched.`, false, 7000);
+    touch();
+  } catch (er) { toast('Could not load project: ' + er.message, true); }
+};
+
+/* ------------------------------ wiring ------------------------------ */
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+const dz = $('dropZone');
+$('fileInput').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag-over'); addFiles(e.dataTransfer.files); });
+$('activeGroup').onchange = () => { S.activeGroup = $('activeGroup').value; };
+$('addGroupBtn').onclick = () => {
+  const id = 'g' + Date.now().toString(36); const palette = ['#6fb7ff', '#ffb547', '#ff7eb6', '#b388ff', '#7bd88f'];
+  S.groups.push({ id, name: 'Group ' + (S.groups.length + 1), color: palette[S.groups.length % palette.length] }); S.activeGroup = id; refreshAll(); touch();
+};
+document.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => sortPeople(b.dataset.sort));
+$('clearAllBtn').onclick = () => { if (!S.people.length || !confirm('Remove all photos?')) return; S.people = []; S.slots = []; cur = -1; sel = null; pending = null; try { localStorage.removeItem('hexCollageProject'); } catch (e) {} refreshAll(); };
+$('toast').onclick = () => $('toast').className = '';
+$('bannerClose').onclick = () => $('banner').classList.remove('visible');
+$('bannerFresh').onclick = () => { try { localStorage.removeItem('hexCollageProject'); } catch (e) {} location.reload(); };
+$('modeHint').textContent = MODE_HINTS.arrange;
+
+(function init() {
+  try {
+    const raw = localStorage.getItem('hexCollageProject');
+    if (raw) {
+      const r = applyProject(JSON.parse(raw), true);
+      if (r.total) { $('bannerText').textContent = `Settings from your last session (${r.total} photos: crops, names, layout) are ready. Load the same photos and they’ll be restored.`; $('banner').classList.add('visible'); }
+    }
+  } catch (e) { pending = null; }
+  syncSettingsUI(); refreshAll(); ensureFonts().then(() => { linesCache.clear(); });
+})();
+</script>
+</body>
+</html>
