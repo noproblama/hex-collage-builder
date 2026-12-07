@@ -1,10 +1,15 @@
-<!-- Make collages in HEX grid -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hex Collage Builder</title>
+<meta name="description" content="Turn a folder of headshots into a hexagon photo collage: auto-crop faces, lay them out in any shape, add names, and export a layered PSD or PNG. Runs entirely in your browser.">
+<meta property="og:title" content="Hex Collage Builder">
+<meta property="og:description" content="Auto-crop headshots into hexagons, arrange them into a shape, add names and export a layered PSD. Your photos never leave your computer.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0e0e11">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23c8f542'/%3E%3Cstop offset='1' stop-color='%2342f5c8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolygon points='97,50 73.5,90.7 26.5,90.7 3,50 26.5,9.3 73.5,9.3' fill='url(%23g)'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=Montserrat:wght@700&family=Poppins:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -138,6 +143,8 @@
   .chk span { line-height: 1.4; }
   .chk small { display: block; color: var(--muted); font-size: 11px; }
 
+  .site-foot { padding: 14px 22px 22px; color: var(--muted); font-size: 11px; line-height: 1.6; border-top: 1px solid var(--border); }
+  .site-foot .muted { display: block; opacity: .75; }
   #toast { white-space: pre-line; line-height: 1.5; cursor: default; }
   #toast.err { pointer-events: auto; cursor: pointer; }
   #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px; max-width: 80vw; z-index: 50; opacity: 0; pointer-events: none; transition: opacity .2s; }
@@ -478,6 +485,10 @@
 </section>
 </main>
 
+<footer class="site-foot">
+  🔒 Runs entirely in your browser — your photos are never uploaded. Work is auto-saved only in this browser.
+  <span class="muted">Loaded from the web: fonts (Google Fonts), libraries (jsDelivr), and the face-detection model (Google) when you use Auto-frame.</span>
+</footer>
 <div id="toast"></div>
 <div id="fullView"><div class="bar">Full size — scroll to look around · click anywhere or press Esc to close</div><img id="fullImg" alt="Full-size preview"></div>
 
@@ -500,7 +511,7 @@ let uid = 1;
 
 const LIB = {
   agpsd: 'https://cdn.jsdelivr.net/npm/ag-psd@34.2.4/dist/bundle.js',
-  jszip: 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
+  jszip: 'https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js',
   mpBase: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0',
   heic: 'https://cdn.jsdelivr.net/npm/heic-to@1.6.7/dist/iife/heic-to.js',
   mpModel: 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',
@@ -1293,15 +1304,18 @@ function applyProject(d, fromStorage) {
   syncSettingsUI(); refreshAll();
   return { total, matched, missing };
 }
+const STORE = 'hexCollage:' + location.pathname.replace(/index\.html?$/, '');   // per page, not per site
+const KEY_PROJECT = STORE + ':project', KEY_PRESET = STORE + ':preset';
+function storeGet(k, legacy) { try { return localStorage.getItem(k) ?? (legacy ? localStorage.getItem(legacy) : null); } catch (e) { return null; } }
 let saveTimer = null;
 function touch() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     if (!S.people.length && !S.shape.src) return;
     const d = projectData();
-    try { localStorage.setItem('hexCollageProject', JSON.stringify(d)); }
+    try { localStorage.setItem(KEY_PROJECT, JSON.stringify(d)); }
     catch (e) {                                 // too big for browser storage → save without the shape picture
-      try { localStorage.setItem('hexCollageProject', JSON.stringify({ ...d, shape: { ...d.shape, src: null } })); } catch (e2) { /* blocked */ }
+      try { localStorage.setItem(KEY_PROJECT, JSON.stringify({ ...d, shape: { ...d.shape, src: null } })); } catch (e2) { /* blocked */ }
     }
   }, 700);
 }
@@ -2059,14 +2073,14 @@ function applyPreset(k) {
   const pr = PRESETS[k]; $('xPreset').value = k;
   if (pr) Object.entries(pr.opts).forEach(([id, v]) => $(id).checked = v);
   $('xPresetHint').textContent = pr ? pr.hint : 'Your own combination of the options below.';
-  try { localStorage.setItem('hexCollagePreset', k); } catch (e) {}
+  try { localStorage.setItem(KEY_PRESET, k); } catch (e) {}
 }
 $('xPreset').onchange = () => applyPreset($('xPreset').value);
 ['xEditable', 'xText', 'xFx'].forEach(id => $(id).addEventListener('change', () => {
   const m = Object.keys(PRESETS).find(k => Object.entries(PRESETS[k].opts).every(([i, v]) => $(i).checked === v));
   applyPreset(m || 'custom');
 }));
-try { applyPreset(localStorage.getItem('hexCollagePreset') || 'ps'); } catch (e) { applyPreset('ps'); }
+applyPreset(storeGet(KEY_PRESET, 'hexCollagePreset') || 'ps');
 $('psdBtn').onclick = exportPSD;
 $('flatBtn').onclick = exportFlat;
 $('zipBtn').onclick = exportZip;
@@ -2095,15 +2109,15 @@ $('addGroupBtn').onclick = () => {
   S.groups.push({ id, name: 'Group ' + (S.groups.length + 1), color: palette[S.groups.length % palette.length] }); S.activeGroup = id; refreshAll(); touch();
 };
 document.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => sortPeople(b.dataset.sort));
-$('clearAllBtn').onclick = () => { if (!S.people.length || !confirm('Remove all photos?')) return; S.people = []; S.slots = []; cur = -1; sel = null; pending = null; try { localStorage.removeItem('hexCollageProject'); } catch (e) {} refreshAll(); };
+$('clearAllBtn').onclick = () => { if (!S.people.length || !confirm('Remove all photos?')) return; S.people = []; S.slots = []; cur = -1; sel = null; pending = null; try { localStorage.removeItem(KEY_PROJECT); localStorage.removeItem('hexCollageProject'); } catch (e) {} refreshAll(); };
 $('toast').onclick = () => $('toast').className = '';
 $('bannerClose').onclick = () => $('banner').classList.remove('visible');
-$('bannerFresh').onclick = () => { try { localStorage.removeItem('hexCollageProject'); } catch (e) {} location.reload(); };
+$('bannerFresh').onclick = () => { try { localStorage.removeItem(KEY_PROJECT); localStorage.removeItem('hexCollageProject'); } catch (e) {} location.reload(); };
 $('modeHint').textContent = MODE_HINTS.arrange;
 
 (function init() {
   try {
-    const raw = localStorage.getItem('hexCollageProject');
+    const raw = storeGet(KEY_PROJECT, 'hexCollageProject');
     if (raw) {
       const r = applyProject(JSON.parse(raw), true);
       if (r.total) { $('bannerText').textContent = `Settings from your last session (${r.total} photos: crops, names, layout) are ready. Load the same photos and they’ll be restored.`; $('banner').classList.add('visible'); }
